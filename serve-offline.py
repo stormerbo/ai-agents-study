@@ -30,13 +30,42 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
-    def do_GET(self):
+    def _resolve(self):
+        """把无扩展名路径回退到 .html。返回 (文件路径, 是否命中)。"""
         path = self.path.split('?')[0].split('#')[0]
-        if path != '/' and '.' not in os.path.basename(path):
-            candidate = os.path.join(ROOT, path.lstrip('/') + '.html')
-            if os.path.isfile(candidate):
-                self.path = path + '.html'
+        # 去掉尾斜杠：/toc/ 与 /toc 应当等价（否则 SimpleHTTPRequestHandler 会 301）
+        if len(path) > 1 and path.endswith('/'):
+            path = path.rstrip('/')
+        rel = path.lstrip('/')
+        for cand in (os.path.join(ROOT, rel), os.path.join(ROOT, rel + '.html'),
+                     os.path.join(ROOT, rel, 'index.html')):
+            if os.path.isfile(cand):
+                return cand, True
+        return None, False
+
+    def do_GET(self):
+        target, ok = self._resolve()
+        if ok:
+            return self._serve(target)
         return super().do_GET()
+
+    def do_HEAD(self):
+        target, ok = self._resolve()
+        if ok:
+            return self._serve(target, head_only=True)
+        return super().do_HEAD()
+
+    def _serve(self, filepath, head_only=False):
+        ctype = self.guess_type(filepath)
+        with open(filepath, 'rb') as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-cache')
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(data)
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache')
