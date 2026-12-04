@@ -2,6 +2,13 @@ import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // 静态导出：产出一个可离线打开的 out/，不需要 next dev / next start。
+  //
+  // 用 STATIC_EXPORT=1 开启，而不是无条件开启 —— 因为 /api/chat（BYOK 中转）
+  // 是 force-dynamic，与 output:export 互斥，开了就构建失败。
+  // 导出包里实验页仍可读，但点「运行」会失败（需要服务端中转）。
+  ...(process.env.STATIC_EXPORT === '1' ? { output: 'export' as const } : {}),
+
   // 让 Next 把 .mdx 视为可路由的页面扩展名。注意只有 app/ 下的 MDX 会成为路由；
   // content/ 下的正文通过 import 加载，不受此影响。
   pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'mdx'],
