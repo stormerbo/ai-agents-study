@@ -5,4 +5,6 @@ import 'server-only';
 export const bodies = {
   'from-traces': () => import('./01-from-traces.mdx'),
   'distill-and-test': () => import('./02-distill-and-test.mdx'),
+  'self-improve-prompt': () => import('./03-self-improve-prompt.mdx'),
+  'self-improve-boundary': () => import('./04-self-improve-boundary.mdx'),
 } as const;

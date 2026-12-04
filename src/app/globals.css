@@ -260,6 +260,17 @@
   background-color: transparent;
   border: none;
   padding: 0;
+  /* rehype-pretty-code 给 code 加了 display:grid（内联样式，默认单列 auto）。
+     auto 列的最小尺寸 = 内容最宽那行，于是整列被撑开、pre 横向溢出。
+     单列 grid 必须显式写成 minmax(0, 1fr) 才允许收缩到容器宽度
+     —— 只给 code 加 min-width:0 无效（那是 code 自身的最小尺寸，不是列的）。
+     收缩后超长的行由 pre 的 overflow-x 滚动，不撑破页面。 */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  /* 注意：不能在这里加 overflow-x:hidden ——
+     实测 8 页共 35 处代码块的长行会被**裁掉**（原本可横向滚动查看）。
+     宁可保留几十 px 的滚动条，也不能丢内容。 */
 }
 
 /* 标题锚点：默认不显示，hover 时出现 */

@@ -1,6 +1,6 @@
 # 课程逐节准确性审计台账
 
-> 本表覆盖 148 个 lesson ID（2026-12-04 新增 4 节，状态 not-reviewed）。截至 2026-10-23，原 144 条均至少有一条具体逐节审计依据（100%）：37 条 corrected、0 条 reviewed-ok、107 条状态仍为 in-review；新增 4 条尚未审计。逐节状态已与主 tracker 同步。W6 全节复核另按计划记录：144/144（100%，截至 2026-10-22）已完成；新增 4 节不在该轮范围内。`corrected` 表示本轮有明确内容修正，不代表历史实测或生产行为已验证。W6 全节范围复核已收口；后续发现新事实时应新增 dated evidence，而非把该轮范围完成解释成所有历史/生产结论已验证。范围和限制见 [逐节台账](CURRICULUM-REVIEW-TRACKER.md)。
+> 本表覆盖 151 个 lesson ID（2026-12-04 新增 7 节，状态 not-reviewed）。截至 2026-10-23，原 144 条均至少有一条具体逐节审计依据（100%）：37 条 corrected、0 条 reviewed-ok、107 条状态仍为 in-review；新增 7 条尚未审计。逐节状态已与主 tracker 同步。W6 全节复核另按计划记录：144/144（100%，截至 2026-10-22）已完成；新增 7 节不在该轮范围内。`corrected` 表示本轮有明确内容修正，不代表历史实测或生产行为已验证。W6 全节范围复核已收口；后续发现新事实时应新增 dated evidence，而非把该轮范围完成解释成所有历史/生产结论已验证。范围和限制见 [逐节台账](CURRICULUM-REVIEW-TRACKER.md)。
 
 状态只允许：`not-reviewed`、`in-review`、`reviewed-ok`、`corrected`、`blocked`。`reviewed-ok` 必须注明检查的来源/代码/数字范围。
 
@@ -155,3 +155,6 @@
 | `production-engineering/data-and-privacy` | not-reviewed | 2026-12-04 新增章节；正文已写，脱敏与删除遍历的 Python fixture 已在本地实跑且两个断言通过（日志无原文、原文仅在受控存储）。尚未做逐节来源核对；provider 数据保留条款仅断言「因产品与账户而异、必须按实际使用的产品核对」，未引用任何具体天数。生产存储、脱敏规则覆盖与删除穿透（尤其备份）未验证。状态 not-reviewed。 |
 | `production-engineering/long-tasks` | not-reviewed | 2026-12-04 新增章节；正文已写，状态机/取消/续读的 Python fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0）。尚未做逐节来源核对；取消是否可中止上游请求、中断后是否计费、真实 SSE 重连与 `Last-Event-ID` 续读均未在目标端点验证。状态 not-reviewed。 |
 | `production-engineering/upstream-change` | not-reviewed | 2026-12-04 新增章节；正文已写，漂移检测与归因的 Python fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0，6 道题仅演示机制）。尚未做逐节来源核对；模型 ID 固定语义、弃用时间线与迁移路径均需按 provider 当前文档核对，未做任何真实迁移。状态 not-reviewed。 |
+| `agent-loop/harness-boundary` | not-reviewed | 2026-12-04 新增章节；正文已写，两段 Python fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0）。harness 定义依据 Anthropic Agent SDK 文档（documented）；「产品差异主要在 harness」标为 inferred，未当作事实。划分判据与故障域为工程判断。尚未做逐节来源核对与真实框架迁移验证。状态 not-reviewed，等待 W6 全节复核。 |
+| `continuous-evolution/self-improve-prompt` | not-reviewed | 2026-12-04 新增章节；正文已写，闭环 fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0）。**首次实跑推翻手写输出**：原写基线 20% 且失败清单自相矛盾（列 4 项实际只错 2 项），改为让代码算后为 50%→100%。假选择器规则为本节写死，仅证明控制流，不证明真实模型效果；站内无 RSI 实测数据，本节未给出任何提升幅度。状态 not-reviewed。 |
+| `continuous-evolution/self-improve-boundary` | not-reviewed | 2026-12-04 新增章节；正文已写，boundary_guard fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0）。**首次实跑发现摘要值为手写编造**（5 个 digest 全部不符），已改为实际输出。五层划分与「改变授权边界」判据为工程判断（inferred）。未验证真实审批流程、IdP 或生产授权栈。状态 not-reviewed。 |

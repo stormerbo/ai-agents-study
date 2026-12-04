@@ -15,7 +15,7 @@ export const chapter = {
   ],
   depth: 'deep',
   difficulty: 'advanced',
-  estimatedMinutes: 110,
+  estimatedMinutes: 132,
   tags: ['agent-loop', 'orchestration', 'durability'],
   prerequisiteIds: ['agent-paradigms'],
   lessons: [
@@ -269,6 +269,52 @@ export const chapter = {
         },
       ],
       resourceIds: ['claude-agent-sdk', 'openai-agents-sdk-python', 'twelve-factor-agents', 'langgraph-persistence', 'langgraph-graph-api'],
+    },
+    {
+      id: 'agent-loop/harness-boundary',
+      chapterId: 'agent-loop',
+      slug: 'harness-boundary',
+      title: 'harness 的边界：哪些代码属于它，哪些不属于',
+      summary: '把已有循环代码按 harness / 业务 / 适配层切开，量化换框架的重写量，并划分故障域。',
+      estimatedMinutes: 22,
+      difficulty: 'intermediate',
+      hasBody: true,
+      status: 'drafting',
+      keywords: ['harness', 'boundary', 'migration-cost'],
+      checkpoints: [
+        {
+          id: 'harness-terminology-basis',
+          basis: 'documented',
+          question: '「harness」这个词在 agent 语境里指什么？它的出处是什么？',
+          answer:
+            '指运行 agent loop 的那层代码 —— 负责驱动循环、执行工具、管理上下文。Anthropic 的 Agent SDK 文档用「agent harness」描述托管的 agent loop 执行层，本节沿用该含义。需要注意：把 Claude Code、Cursor 这类产品的能力差异归因于 harness 而非模型，是工程判断而非任何厂商的官方结论。',
+          sourceIds: ['claude-agent-sdk'],
+          note: '「差异主要在 harness」这类判断只能标 inferred，不能当作 documented 的事实。',
+        },
+        {
+          id: 'harness-vs-business-four-signals',
+          basis: 'inferred',
+          question: '怎么判断一段代码属于 harness 还是业务？',
+          answer:
+            '四个信号：① 换掉模型厂商后要不要改（要改 → harness）；② 换业务场景后还有意义吗（有 → harness）；③ 是否引用领域名词（是 → 业务）；④ 正确性由通用测试还是业务数据验证（通用 → harness）。第三层是适配层：它引用领域名词（跟业务走）但依赖 harness 的事件形状（换框架时也要改），必须单独标出，否则会低估迁移成本。',
+        },
+        {
+          id: 'harness-failure-domain',
+          basis: 'inferred',
+          question: 'harness 的 bug 和业务的 bug 怎么区分？',
+          answer:
+            '做最小复现：用最简提示词 + 最少工具跑一遍。仍然复现 → harness（请求构造、终止判定、调度）；不再复现 → 业务（提示词、工具语义）。最常见的误判是把 harness 的终止判定问题（例如把空 end_turn 当成有答案）记成「模型没答出来」—— 判据是先确认 stop_reason 与内容是否非空，再解释任何「模型没做到」的结果。',
+          reviewLessonId: 'agent-loop/minimal-loop',
+        },
+        {
+          id: 'harness-domain-leak-check',
+          basis: 'inferred',
+          question: '用机器检查划分是否干净，能查什么、不能查什么？',
+          answer:
+            '能查**泄漏**：harness 层出现领域名词（订单、退款、工单）就是划分没做干净。能查**空标注表**：必须报错而不是静默给出 0% 重写比例。不能查**误分类**：把业务代码标成 harness 是语义判断，机器无法识别。所以这是必要条件而非充分条件，语义仍需人读代码。',
+        },
+      ],
+      resourceIds: ['claude-agent-sdk', 'twelve-factor-agents', 'ai-engineering-huyen'],
     },
     {
       id: 'agent-loop/execution-ownership',

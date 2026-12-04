@@ -1,0 +1,241 @@
+---
+lesson: agent-loop/harness-boundary
+title: harness 的边界：哪些代码属于它，哪些不属于
+status: drafting
+---
+
+前六节你分别写了循环、工具注册表、预算闸门、状态恢复、执行权。这些零件合起来有个名字，叫 **harness** —— 包在模型外面、负责驱动循环、执行工具、管理上下文的那层代码。
+
+这一节不教新机制，做一件更实际的事：**把你已经写好的代码按「属于 harness」和「属于业务」切开**。切开之后你才能回答三个工程问题：换框架时哪些代码必须重写、harness 出问题时故障域在哪、以及为什么同类产品的差异主要不在模型。
+
+> **术语依据说明**：`harness` 在 Anthropic 的 Agent SDK 文档里被用来指「运行 agent loop 的那层代码」，本节沿用这个含义。而「Claude Code / Cursor 的能力差异主要在 harness 而不在模型」是工程判断，不是任何厂商的官方结论 —— 本节相关的自检项按 `inferred` 标注。
+
+## 先看一份能跑的代码里哪些行属于 harness
+
+`examples/first-loop/readonly_support.py` 是第 0 章「第一轮动手路径」用的那个只读 agent。它只有 165 行，但已经包含完整的 harness。我们逐段标注（**本节的标注是本节产物，不是原文件里的注释**）：
+
+| 代码段 | 属于 | 为什么 |
+|---|---|---|
+| `MAX_OUTPUT_TOKENS = 512` / `MAX_ROUNDS = 4` | harness | 预算是通用约束，与「查订单」无关 |
+| `TOOLS = [{...lookup_order...}]` 的 **schema 骨架** | harness | schema 的形状（`type`/`properties`/`required`）由框架生成与校验 |
+| `TOOLS` 里的 `description` 与 `enum` 取值 | **业务** | 「只能查询不能修改」是售后场景的约束；`enum` 来自订单数据 |
+| `SYSTEM` 整段提示词 | **业务** | 「你是售后订单助手」是场景知识 |
+| `ORDERS` 字典 | **业务** | 领域数据 |
+| 请求构造、`x-api-key` 头、`RejectRedirects` | harness | 传输与凭据处理对所有 agent 一样 |
+| 解析 `stop_reason`、判断是否继续循环 | harness | 终止判定是协议层职责 |
+| 整批校验 `tool_use.id` 非空唯一后再 dispatch | harness | 调度安全，通用 |
+| `lookup_order()` 的函数体 | **业务** | 查什么、返回什么字段是领域逻辑 |
+
+<Mermaid
+  chart={`
+flowchart TB
+    subgraph H["harness（换框架时要重写）"]
+        H1["预算与轮次上限"]
+        H2["请求构造与凭据"]
+        H3["stop_reason 解析与终止判定"]
+        H4["工具调度：整批校验 + dispatch"]
+        H5["上下文组装与裁剪"]
+        H6["循环检测与重试"]
+    end
+    subgraph B["业务（换框架时原样保留）"]
+        B1["system prompt 措辞"]
+        B2["工具 description 与 enum"]
+        B3["工具函数体"]
+        B4["领域数据"]
+        B5["任务成功判据"]
+    end
+    H --> M["模型 API"]
+    B --> H
+    M --> H
+`}
+/>
+
+## 判据：一条代码属于 harness 的四个信号
+
+不是所有代码都容易归类。四个可操作的信号：
+
+1. **换掉模型厂商后它要不要改？** 要改 → harness（请求格式、认证头、终止字段名）。
+2. **换一个业务场景后它还有意义吗？** 有 → harness（预算、重试、调度）；没有 → 业务（提示词、工具语义）。
+3. **它是否引用了领域名词？** 是 → 业务。「订单」「退款」「工单」出现在哪，哪就是业务边界。
+4. **它的正确性由谁验证？** 由通用测试验证 → harness；必须用业务数据验证 → 业务。
+
+**产物**：一份标注表（就像上面那张），把你现有 agent 的每个模块归类。这张表的直接用途是评估框架迁移成本 —— 标注为 harness 的行数，就是你换框架时必须重写的量。
+
+## 为什么这个划分决定迁移成本
+
+第 11 章 `what-frameworks-do` 那节让你「逐项确认框架提供了哪几个零件、它把哪个藏起来了」。现在你可以把这句话量化：
+
+```python
+# migration_cost.py —— 按标注表估算换框架的重写量（离线 fixture）
+"""输入是你自己填的标注表行数，输出是重写比例。
+不提供通用比例 —— 业务代码占比取决于你的工具数量与提示词复杂度。"""
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Split:
+    harness: int
+    business: int
+
+    @property
+    def total(self) -> int:
+        return self.harness + self.business
+
+    @property
+    def rewrite_ratio(self) -> float:
+        # 空标注表会让比例无意义 —— 显式报错而不是除零
+        if self.total == 0:
+            raise ValueError("标注表是空的：先按四个信号给每个模块归类")
+        return self.harness / self.total
+
+
+if __name__ == "__main__":
+    # 构造数据：真实数字来自你对自有代码的标注
+    s = Split(harness=180, business=420)
+    print(f"标注表合计:     {s.total} 行")
+    print(f"换框架必须重写: {s.harness} 行 ({s.rewrite_ratio:.0%})")
+    print(f"可以原样保留:   {s.business} 行 ({1 - s.rewrite_ratio:.0%})")
+
+    # 边界：空表必须报错，不能静默给出 0%
+    try:
+        Split(harness=0, business=0).rewrite_ratio
+    except ValueError as e:
+        print(f"空标注表:       {e}")
+```
+
+输出：
+
+```text
+标注表合计:     600 行
+换框架必须重写: 180 行 (30%)
+可以原样保留:   420 行 (70%)
+空标注表:       标注表是空的：先按四个信号给每个模块归类
+```
+
+（示例：构造数据，已在本地实跑，输出与上方一致。180/420 是构造数字，不是任何真实项目的比例 —— 本节不提供通用比例。）
+
+**判据**：`rewrite_ratio` 高的项目，换框架的代价主要在 harness；低的说明循环逻辑被写进了业务代码，换框架等于重写。空标注表必须报错 —— 静默返回 `0%` 会让人以为「零成本」。
+
+**判据**：如果 harness 占比很低（说明你把循环逻辑写进了业务代码），换框架就不是「重写 harness」而是「重写一切」。反过来，业务代码里出现 `while True` + `stop_reason` 判断，是划分没做干净的信号。
+
+## 一层容易漏掉的代码：适配层
+
+实跑标注表时，多数人会发现第三类代码，它既不是纯 harness 也不是纯业务：
+
+```python
+# 适配层：把 harness 的通用事件翻译成业务语义
+def on_tool_result(block):
+    if block["name"] == "lookup_order":
+        return {"type": "order_fact", "data": block["content"]}
+    return {"type": "raw", "data": block["content"]}
+```
+
+**判据**：适配层跟着业务走（因为它引用了 `lookup_order`），但它依赖 harness 的事件形状（`block["name"]` / `block["content"]`）。所以换框架时它**两边都要改**。
+
+这一层必须单独标出来 —— 否则你会低估迁移成本：只数 harness 行数，忘了适配层也要跟着重写。真实项目里这一层往往比纯 harness 更难迁移，因为它散落在各处。
+
+## 故障域：harness 的 bug 长什么样
+
+划分清楚之后，故障归因才有着落。三类典型区分：
+
+| 现象 | 更可能在哪 | 怎么区分 |
+|---|---|---|
+| 同样的请求在两个场景下行为不同 | 业务（提示词/工具语义） | 固定 harness 版本，只改提示词看是否复现 |
+| 所有场景都出现同样的协议错误 | harness（请求构造/终止判定） | 换一个最简单的提示词，看错误是否仍在 |
+| 换了模型版本后全站退化 | 两者都可能 | 先确认 harness 的终止判定是否还认新字段 |
+
+**步骤**：出问题时先做「最小复现」—— 用最简提示词 + 最少工具跑一遍。仍然复现 → harness；不再复现 → 业务。这一步能避免把 harness 的 bug 归因成「模型变差了」。
+
+**失败形态**：最常见的误判是把 harness 的终止判定问题（例如把空 `end_turn` 当成有答案）记成「模型没答出来」。第 11 章 `minimal-loop` 那节已经踩过这个坑 —— 判据是**先确认 `stop_reason` 与内容是否非空，再解释任何「模型没做到」的结果**。
+
+## 一个可运行的划分检查
+
+下面这段代码演示如何用机器检查划分是否干净 —— 它不判断语义，只抓**领域名词泄漏到 harness** 的情况：
+
+```python
+# harness_check.py —— 检查领域名词是否泄漏到 harness 层（离线 fixture）
+"""演示：把代码分成 harness / 业务两层，检查 harness 层是否混进了领域名词。
+这是划分是否做干净的机器可判部分；语义是否正确仍需人判断。"""
+
+import re
+
+# 领域名词表：由你的业务决定，这里用售后场景举例
+DOMAIN_TERMS = [
+    "订单", "退款", "工单", "客户", "物流",
+    "order", "refund", "ticket",
+]
+
+# harness 层代码（示意：真实代码来自你的仓库）
+HARNESS_CODE = """
+MAX_ROUNDS = 4
+MAX_OUTPUT_TOKENS = 512
+
+def build_request(system, messages, tools):
+    return {"system": system, "messages": messages, "tools": tools}
+
+def should_continue(stop_reason):
+    return stop_reason == "tool_use"
+
+def dispatch(tool_use_blocks):
+    for block in tool_use_blocks:
+        if not block["id"]:
+            raise ValueError("tool_use.id 不能为空")
+"""
+
+# 业务层代码
+BUSINESS_CODE = """
+SYSTEM = "你是售后订单助手。只有用户给出订单号时才调用 lookup_order。"
+TOOL_DESCRIPTION = "只读查询本地合成订单 fixture；不能修改订单或联系客户。"
+
+def lookup_order(order_id):
+    return ORDERS[order_id]
+"""
+
+
+def find_leaks(source: str, terms: list[str]) -> list[str]:
+    """返回出现在 source 里的领域名词。"""
+    lowered = source.lower()
+    return [t for t in terms if t.lower() in lowered]
+
+
+if __name__ == "__main__":
+    harness_leaks = find_leaks(HARNESS_CODE, DOMAIN_TERMS)
+    business_hits = find_leaks(BUSINESS_CODE, DOMAIN_TERMS)
+
+    print("harness 层泄漏的领域名词:", harness_leaks or "无")
+    print("业务层命中的领域名词:", business_hits)
+
+    # 判据：harness 层不应出现领域名词
+    assert harness_leaks == [], f"harness 层混进了领域名词：{harness_leaks}"
+    # 业务层应当命中领域名词（否则说明它其实是 harness）
+    assert business_hits, "业务层没有任何领域名词 —— 它可能其实是 harness 代码"
+
+    print("划分检查通过")
+```
+
+运行：
+
+```bash
+python3 harness_check.py
+```
+
+输出：
+
+```text
+harness 层泄漏的领域名词: 无
+业务层命中的领域名词: ['订单', '客户', 'order']
+划分检查通过
+```
+
+**实跑状态：已在本地运行（Python 3），输出与上方一致，未调用 provider。**
+
+这段检查能抓的是**泄漏**（harness 里出现「订单」），抓不到**误分类**（把业务代码标成 harness）。所以它是必要条件，不是充分条件 —— 语义判断仍然需要人读代码。
+
+## 常见坑
+
+- **把业务约束写进 harness**：例如在调度层写「金额超过 1000 需要审批」。这类逻辑应该下沉到工具函数或授权层。
+- **把 harness 逻辑写进业务**：业务代码里出现 `while True` + `stop_reason` 判断，换框架时这段会跟着一起废掉。
+- **认为 harness 只是「框架那一层」**：自己手写的循环也是 harness。第 11 章你写的那六节全是 harness 部件。
+- **把提示词当 harness**：提示词是业务知识，但它运行在 harness 提供的上下文里 —— 两者边界是「谁负责让模型看到什么」，不是「谁的代码更底层」。
+- **忽略工具 description 的归属**：它长得像代码（在 schema 里），实质是业务 —— 换场景必须重写。

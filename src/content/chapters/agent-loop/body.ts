@@ -9,4 +9,5 @@ export const bodies = {
   'state-and-resume': () => import('./04-state-and-resume.mdx'),
   'what-frameworks-do': () => import('./05-what-frameworks-do.mdx'),
   'execution-ownership': () => import('./06-execution-ownership.mdx'),
+  'harness-boundary': () => import('./07-harness-boundary.mdx'),
 } as const;

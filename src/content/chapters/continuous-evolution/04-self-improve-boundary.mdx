@@ -1,0 +1,317 @@
+---
+lesson: continuous-evolution/self-improve-boundary
+title: 自我改进的边界：什么必须人工把关
+status: drafting
+---
+
+上一节把提示词与工具描述放进了自动闭环。这一节讲**为什么其余部分不能放进去**，以及每一层各自的把关方式。
+
+这不是保守，是可验证性的要求：越往下的改动，出错后越难归因、越难回滚、越可能改变系统的授权边界。
+
+## 五层改动与各自的把关方式
+
+| 层 | 改什么 | 能否自动 | 把关方式 | 出错后果 |
+|---|---|---|---|---|
+| 1 | 提示词措辞 | 可以 | 评测集 + holdout | 只影响该 agent 质量 |
+| 2 | 工具 description | 可以 | 评测集 + 工具选择专项 | 模型选错工具 |
+| 3 | 工具集合（增删改） | **不可** | 人工评审授权范围 | 改变能力边界与授权 |
+| 4 | 流程编排 | **不可** | 人工评审 + 集成测试 | 改变副作用顺序与数量 |
+| 5 | harness / 自身代码 | **不可** | 代码审查 + 全量回归 | 破坏执行层的约束 |
+
+**判据只有一条：这次改动会不会改变「系统被允许做什么」。** 会 → 必须人工。不会 → 才可能自动。
+
+第 3 层是分界线。加一个工具看起来只是「多一个函数」，但它带来：新的数据访问范围、新的副作用可能、新的权限需求。这些都不是评测集能测出来的 —— 评测集只测「任务完成得对不对」，不测「有没有越权」。
+
+<Mermaid
+  chart={`
+flowchart TB
+    L1["第 1 层 提示词措辞"] --> A1["自动：评测集 + holdout"]
+    L2["第 2 层 工具 description"] --> A2["自动：评测集 + 工具选择专项"]
+    L3["第 3 层 工具集合增删"] --> A3["人工：评审授权范围"]
+    L4["第 4 层 流程编排"] --> A4["人工：评审 + 集成测试"]
+    L5["第 5 层 harness / 自身代码"] --> A5["人工：代码审查 + 全量回归"]
+    A1 --> OK["改动不改变<br/>系统被允许做什么"]
+    A2 --> OK
+    A3 --> NO["改动改变<br/>系统被允许做什么"]
+    A4 --> NO
+    A5 --> NO
+    OK -.->|"可进自动闭环"| LOOP["自我改进闭环"]
+    NO -.->|"只能提提案"| QUEUE["提案队列<br/>带待答问题"]
+    QUEUE --> HUMAN["人工评审 + 人工实现"]
+`}
+/>
+
+**产物**：一张分层表（上面那张）+ 一份提案队列记录格式。前者决定「什么能自动」，后者决定「不能自动的怎么提」。
+
+## 为什么第 3 层开始必须人工
+
+用一个具体例子说明。看这个「自动改进」提案：
+
+```text
+[自动闭环] 发现「查不到物流信息」的任务失败率 40%
+         → 提议：新增工具 query_logistics_api(order_id)
+```
+
+这个提案看起来合理，但它引入四个评测集无法覆盖的问题：
+
+1. **数据边界**：这个 API 能访问什么？是否包含其他租户的物流数据？
+2. **副作用**：它是只读还是可写？会不会触发真实物流查询（计费）？
+3. **授权**：哪些角色可以调用？现有的权限模型是否覆盖？
+4. **失败语义**：API 超时时 agent 怎么降级？返回空还是报错？
+
+这四个问题都需要**人**回答，因为它们的答案不在评测集里，在系统的安全模型与业务约束里。
+
+**产物**：一份工具新增评审单，包含上述四问 + 批准人 + 生效日期。自动闭环可以**提出**这类提案（作为待办列表），但不能自己执行。
+
+## 第 4 层为什么也不能自动：副作用顺序
+
+流程编排看起来只是「换个调用顺序」，但它决定副作用的数量与次序。看这个改动：
+
+```text
+[自动闭环] 发现「先查政策再查订单」时失败率更低
+         → 提议：把 search_policy 提到 lookup_order 之前
+```
+
+在只读场景里这确实无害。但同一个编排改动放到有副作用的 agent 上：
+
+```text
+改前：查订单 → 发确认邮件 → 建工单
+改后：查订单 → 建工单 → 发确认邮件
+```
+
+两个顺序都能完成任务（评测集不会区分），但：
+
+- **失败语义变了**：建工单失败时，改前已发邮件（客户收到了），改后没发（客户没收到）。
+- **重试代价变了**：改后重试建工单会重复建（若无幂等键）。
+- **补偿路径变了**：改前需要「撤邮件」，改后需要「撤工单」。
+
+**判据**：编排改动必须过一遍「副作用清单」—— 列出每一步的外部效果、失败后的状态、重试是否安全。这一步只能人做，因为评测集测的是结果，不是过程的可恢复性。
+
+**步骤**：
+
+1. 写出当前编排的副作用清单（每步的外部效果 + 失败终态）。
+2. 写出改动后的清单。
+3. 逐条对比：哪些失败语义变了、哪些重试变得不安全、补偿路径是否还成立。
+4. 任一项变了 → 人工评审，不能自动合入。
+
+## 一个可运行的把关检查
+
+下面这段代码演示如何用机器拦住「自动闭环试图改不该改的东西」。它检查变更的类型边界，不判断语义。
+
+```python
+# boundary_guard.py —— 拦住越界的自我改进
+# （离线 fixture，未调用 provider）
+"""演示：
+1. 变更按层分类，每层有不同的批准要求
+2. 第 3 层及以上（改授权边界）必须人工批准，自动闭环只能提提案
+3. 批准记录必须绑定具体变更内容，防止「批准后被替换」
+"""
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+
+# 层定义：数字越大越需要人工
+LAYERS = {
+    "prompt_wording": 1,
+    "tool_description": 2,
+    "tool_set": 3,
+    "orchestration": 4,
+    "harness_code": 5,
+}
+AUTO_ALLOWED_MAX_LAYER = 2
+
+
+@dataclass
+class Change:
+    layer: str
+    target: str
+    before: str
+    after: str
+
+    def digest(self) -> str:
+        """变更内容的规范化摘要 —— 批准记录绑定它，而不是绑定目标名。"""
+        payload = json.dumps(
+            {"layer": self.layer, "target": self.target,
+             "before": self.before, "after": self.after},
+            sort_keys=True, ensure_ascii=False,
+        )
+        return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+@dataclass
+class Guard:
+    approvals: dict = field(default_factory=dict)  # digest -> 批准人
+
+    def propose(self, change: Change, actor: str) -> dict:
+        layer = LAYERS.get(change.layer)
+        if layer is None:
+            return {"accepted": False, "reason": f"未知变更层：{change.layer}"}
+
+        # 第 1-2 层：自动闭环可以直接提交
+        if layer <= AUTO_ALLOWED_MAX_LAYER:
+            return {"accepted": True, "mode": "auto",
+                    "digest": change.digest()}
+
+        # 第 3 层及以上：必须有人工批准，且批准必须绑定这个具体变更
+        approver = self.approvals.get(change.digest())
+        if approver is None:
+            return {
+                "accepted": False,
+                "reason": "改变授权边界，必须人工批准",
+                "digest": change.digest(),
+                "required": "提交评审单并由授权人批准",
+            }
+        return {"accepted": True, "mode": "human", "approver": approver,
+                "digest": change.digest()}
+
+    def approve(self, change: Change, approver: str) -> dict:
+        self.approvals[change.digest()] = approver
+        return {"approved": True, "digest": change.digest(),
+                "approver": approver}
+
+
+def show(label: str, result: dict) -> None:
+    """逐字段打印，避免一行 dict 过长。"""
+    print(f"{label}:")
+    for k, v in result.items():
+        print(f"  {k}={v}")
+
+
+if __name__ == "__main__":
+    g = Guard()
+
+    # 第 1 层：改提示词措辞 —— 自动放行
+    c1 = Change("prompt_wording", "system", "你是助手", "你是售后订单助手")
+    show("提示词措辞", g.propose(c1, actor="auto-loop"))
+
+    # 第 3 层：新增工具 —— 无批准必须拒绝
+    c3 = Change("tool_set", "tools", "3 个工具",
+                "4 个工具（+query_logistics_api）")
+    show("新增工具(未批准)", g.propose(c3, actor="auto-loop"))
+
+    # 人工批准后，同一变更可以通过
+    g.approve(c3, approver="security-reviewer")
+    show("新增工具(已批准)", g.propose(c3, actor="auto-loop"))
+
+    # 关键：批准后偷换内容 —— 摘要变了，必须重新批准
+    tampered = Change("tool_set", "tools", "3 个工具",
+                      "4 个工具（+query_logistics_api，且返回全部租户数据）")
+    show("批准后改内容", g.propose(tampered, actor="auto-loop"))
+
+    # 第 5 层：改 harness —— 同样需要批准
+    c5 = Change("harness_code", "budget",
+                "MAX_ROUNDS = 4", "MAX_ROUNDS = 50")
+    show("改 harness 预算", g.propose(c5, actor="auto-loop"))
+```
+
+运行：
+
+```bash
+python3 boundary_guard.py
+```
+
+输出：
+
+```text
+提示词措辞:
+  accepted=True
+  mode=auto
+  digest=ebb6d88f9dab8bdf
+新增工具(未批准):
+  accepted=False
+  reason=改变授权边界，必须人工批准
+  digest=18618d95e1df23af
+  required=提交评审单并由授权人批准
+新增工具(已批准):
+  accepted=True
+  mode=human
+  approver=security-reviewer
+  digest=18618d95e1df23af
+批准后改内容:
+  accepted=False
+  reason=改变授权边界，必须人工批准
+  digest=caeb6af4522d6e6b
+  required=提交评审单并由授权人批准
+改 harness 预算:
+  accepted=False
+  reason=改变授权边界，必须人工批准
+  digest=1478ad4d85b51c1f
+  required=提交评审单并由授权人批准
+```
+
+**实跑状态：已在本地运行（Python 3），输出与上方一致，未调用 provider。**
+
+三个关键点：
+
+**第一，`digest` 绑定的是变更内容，不是目标名。** 「批准后改内容」那一行是关键：批准的是「+query_logistics_api」，如果实际变更变成「+query_logistics_api，且返回全部租户数据」，摘要就变了，批准自动失效。**如果批准记录只记「批准改 tools」，这个防护就失效了。**
+
+**第二，第 5 层的例子是改预算。** `MAX_ROUNDS = 4 → 50` 看起来只是调参数，但它决定了失控循环的成本上限 —— 这是执行层的约束，必须人工把关。
+
+**第三，`mode` 字段区分自动与人工。** 审计时要能回答「哪些改动是系统自己做的」。
+
+## 提案队列：自动闭环能做的事
+
+自动闭环不能执行第 3 层改动，但可以**提出**提案。提案队列需要四个字段：
+
+```json
+{
+  "proposal_id": "prop_2026_12_04_a",
+  "layer": "tool_set",
+  "observation": "查不到物流信息的任务失败率 40%（评测集 6 题中 3 题）",
+  "proposal": "新增工具 query_logistics_api(order_id)",
+  "open_questions": [
+    "该 API 的数据范围是否跨租户？",
+    "只读还是可写？是否计费？",
+    "哪些角色可调用？",
+    "超时如何降级？"
+  ],
+  "status": "awaiting_review"
+}
+```
+
+**判据**：提案必须带 `open_questions` —— 把「我不知道什么」显式列出来。缺这一项的提案等于把风险藏起来了。
+
+**步骤**：
+
+1. 闭环发现某类任务失败率持续偏高。
+2. 生成提案 + 待回答问题（不给实现方案）。
+3. 人工评审：回答问题、决定批准/拒绝/改方案。
+4. 批准后由**人**写实现并提交（不是闭环自己写）。
+5. 记录提案与决议，用于下次同类问题的参考。
+
+## 这一节的判据怎么用
+
+把本节的判据落成一句可执行的检查：
+
+> **这次改动会不会改变「系统被允许做什么」？**
+> 会 → 人工评审 + 人工实现。不会 → 才进自动闭环，且必须有 holdout。
+
+三个容易判错的情形：
+
+- **改 description 里的一句话** → 不改变授权边界 → 第 2 层，可自动。
+- **给工具加一个可选参数** → 改变了工具的输入面，但没改变它能访问的数据。若新参数不引入新数据源，第 2 层；若它能选「查全部租户」，第 3 层。
+- **把 `max_tokens` 从 512 调到 2048** → 不改变授权，但改变了成本上限与失控半径。归第 5 层（执行层约束），人工把关。
+
+**产物**：一份分层判定的边界说明（上面三条），写在团队约定里。这样每次争论「这算第几层」时有依据可查，而不是各凭判断。
+
+## 审计：事后要能回答的三个问题
+
+边界机制的价值在事故之后才显现。系统必须能回答：
+
+1. **哪些改动是系统自己做的？** 靠 `mode` 字段区分（上一节 fixture 里的 `auto` / `human`）。
+2. **谁批准了改变授权边界的改动？** 靠批准记录里的 `approver` + 绑定的内容摘要。
+3. **被拒绝的改动是什么、为什么拒绝？** 靠提案队列保留全部记录，包括拒绝的。
+
+**判据**：如果第 3 问答不出来，说明闭环在盲跑 —— 你无法判断它是否在反复尝试同一个失败方向，也无法发现它在慢慢把改动推向边界。
+
+**失败形态**：只记录「已接受的改动」。这样出事时你不知道系统尝试过什么，只能看到最终状态，无法归因。
+
+## 常见坑
+
+- **把「新增工具」当成 description 层的改动**：它是第 3 层 —— 改变了系统被允许做什么。
+- **批准记录只记目标名**：批准后内容被替换就失去防护。必须绑定内容摘要。
+- **让闭环自己实现提案**：提案可以自动生成，实现必须人写 —— 否则等于绕过评审。
+- **调预算当参数调优**：`MAX_ROUNDS` / `MAX_OUTPUT_TOKENS` 是执行层约束，改动必须人工。
+- **提案不带待答问题**：把未知风险藏起来，评审时会漏掉。
+- **以为第 1-2 层永远安全**：它们也会过拟合评测集 —— 上一节的 holdout 机制对这两层同样必需。

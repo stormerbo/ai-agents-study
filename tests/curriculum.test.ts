@@ -114,13 +114,13 @@ describe('W6 全节复核清单', () => {
       ]),
     );
 
-    expect(currentStatuses).toHaveLength(148);
+    expect(currentStatuses).toHaveLength(151);
     expect(reportStatuses).toEqual(currentStatuses);
     expect(counts).toEqual({
       corrected: 37,
       'reviewed-ok': 0,
       'in-review': 107,
-      'not-reviewed': 4,
+      'not-reviewed': 7,
     });
     expect(tracker.split('\n')[2]).toContain('144/144');
     expect(audit.split('\n')[2]).toContain('144/144');
