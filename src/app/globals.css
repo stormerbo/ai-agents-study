@@ -9,48 +9,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* 字体：CJK 走系统字体栈 —— 完整的中文 woff2 有数 MB，不能打包进前端 */
+  /* 字体：拉丁字符与数字用自托管的 Geist / Geist Mono（layout.tsx 注入 --font-geist*）；
+     中文走系统字体栈 —— 完整的中文 woff2 有数 MB，不能打包进前端。
+     数字一律等宽（高密度手册里数字必须对齐）。 */
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
-    'Noto Sans SC', sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* 语义色：UI 基色。深色模式在 .dark 里覆盖同名变量。
+  /* 语义色：单一强调色（Signal Amber）+ Zinc 中性色。
+     设计依据见 DESIGN.md §2：不用第二强调色，不用紫/蓝霓虹，不用纯黑。
+     深色模式在 .dark 里覆盖同名变量。
      注意：Tailwind 4 只会为 @theme 中定义过的 --color-* 生成工具类，
      写一个没定义的类名不会报错，只会静默失效 —— 所以这几个必须在这里声明。 */
-  --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.21 0.006 285.9);
-  --color-card: oklch(1 0 0);
-  --color-muted: oklch(0.967 0.001 286.4);
-  --color-muted-foreground: oklch(0.552 0.016 285.9);
-  --color-border: oklch(0.922 0.004 286.3);
-  --color-accent: oklch(0.55 0.18 264);
+  --color-background: #fafafa;
+  --color-foreground: #18181b;
+  --color-body: #3f3f46;
+  --color-card: #ffffff;
+  --color-muted: #f4f4f5;
+  --color-muted-foreground: #71717a;
+  --color-border: rgba(24, 24, 27, 0.1);
+  --color-accent: #b45309;
+  --color-accent-foreground: #ffffff;
+  --color-verified: #047857;
+  --color-caution: #b45309;
 
-  /* 阶段配色：知识地图与阶段页靠它区分 6 个学习阶段 */
-  --color-stage-0: oklch(0.58 0.04 250);
-  --color-stage-1: oklch(0.51 0.16 250);
-  --color-stage-2: oklch(0.6 0.13 195);
-  --color-stage-3: oklch(0.56 0.18 300);
-  --color-stage-4: oklch(0.62 0.16 55);
-  --color-stage-5: oklch(0.6 0.15 150);
+  /* 阶段配色：知识地图与阶段页靠它区分 6 个学习阶段。
+     只用于 3px 竖条与地图连线 —— 文字一律用 muted-foreground（DESIGN.md §2）。 */
+  --color-stage-0: #52525b;
+  --color-stage-1: #854d0e;
+  --color-stage-2: #0f766e;
+  --color-stage-3: #4d7c0f;
+  --color-stage-4: #9a3412;
+  --color-stage-5: #7c2d12;
 }
 
-/* 深色背景上需要提亮，否则阶段色对比度不足 */
+/* 深色：Off-Black 底（不用纯黑）+ 提亮后的强调色，保证对比度 >= 4.5 */
 .dark {
-  --color-background: oklch(0.145 0.005 285.8);
-  --color-foreground: oklch(0.985 0 0);
-  --color-card: oklch(0.205 0.006 285.9);
-  --color-muted: oklch(0.269 0.006 286);
-  --color-muted-foreground: oklch(0.705 0.015 286.1);
-  --color-border: oklch(1 0 0 / 12%);
-  --color-accent: oklch(0.7 0.16 264);
+  --color-background: #0c0c0d;
+  --color-foreground: #f4f4f5;
+  --color-body: #d4d4d8;
+  --color-card: #161618;
+  --color-muted: #1c1c1f;
+  --color-muted-foreground: #a1a1aa;
+  --color-border: rgba(244, 244, 245, 0.1);
+  --color-accent: #f59e0b;
+  --color-accent-foreground: #0c0c0d;
+  --color-verified: #34d399;
+  --color-caution: #f59e0b;
 
-  --color-stage-0: oklch(0.72 0.04 250);
-  --color-stage-1: oklch(0.74 0.14 250);
-  --color-stage-2: oklch(0.76 0.12 195);
-  --color-stage-3: oklch(0.74 0.15 300);
-  --color-stage-4: oklch(0.78 0.14 55);
-  --color-stage-5: oklch(0.76 0.13 150);
+  --color-stage-0: #a1a1aa;
+  --color-stage-1: #eab308;
+  --color-stage-2: #2dd4bf;
+  --color-stage-3: #a3e635;
+  --color-stage-4: #fb923c;
+  --color-stage-5: #f87171;
 }
 
 @layer base {
@@ -66,16 +80,26 @@
     }
   }
 
-  /* 键盘可达性：只在键盘导航时显示焦点环 */
+  /* 键盘可达性：只在键盘导航时显示焦点环（Signal Amber） */
   :focus-visible {
-    outline: 2px solid var(--color-stage-1);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* 尊重 reduced-motion：关掉位移与过渡（DESIGN.md §6） */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-/* Lesson curriculum and resource recommendations remain independent desktop side rails. */
-.lesson-directory-auxiliary,
-.lesson-recommendations-rail {
+/* 课程目录是正文左侧的独立侧栏；延伸阅读已并入书页边注（BookPage 的 margin 栏）。 */
+.lesson-directory-auxiliary {
   overflow: visible;
 }
 
@@ -89,8 +113,7 @@
 }
 
 @media (min-width: 64rem) and (min-height: 45rem) {
-  .lesson-directory-auxiliary,
-  .lesson-recommendations-rail {
+  .lesson-directory-auxiliary {
     position: sticky;
     top: 5rem;
     max-block-size: calc(100dvh - 6rem);
@@ -113,6 +136,41 @@
   .prose {
     line-height: 1.85;
     text-wrap: pretty;
+    /* 正文栏限宽 68ch —— 手册型长文，超过 75ch 阅读成本明显上升 */
+    max-width: 68ch;
+  }
+
+  /* 正文与标题色。
+     写法上必须带 `.prose-zinc` 把特异性提到 (0,2,0)：
+     typography 插件在 components 层用 `.prose`（0,1,0）设 `color`，
+     同特异性时靠书写顺序决胜 —— 那是不可控的，所以直接提高特异性。 */
+  .prose.prose-zinc {
+    color: var(--color-body);
+  }
+
+  .dark .prose.prose-zinc {
+    color: var(--color-body);
+  }
+
+  .prose.prose-zinc :where(h1, h2, h3, h4) {
+    color: var(--color-foreground);
+  }
+
+  /* 标题：层级靠字重与字距，不靠字号膨胀 */
+  .prose.prose-zinc :where(h2) {
+    letter-spacing: -0.015em;
+  }
+
+  /* 表格是本站主要信息载体：表头用等宽小字，数值右对齐 */
+  .prose :where(thead th):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: var(--color-muted-foreground);
+  }
+
+  .prose :where(td):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+    font-variant-numeric: tabular-nums;
   }
 
   .prose :where(p):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
@@ -176,6 +234,8 @@
    --------------------------------------------------------------------------- */
 .prose pre {
   background-color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
   /* 兜底前景色。
      必须有这一条：Shiki 对**纯文本代码块**（```text / 无语言标记）不会输出
      内联的 --shiki-light / --shiki-dark 变量 —— 因为没有需要高亮的 token。
@@ -191,8 +251,8 @@
 
 /* 深色模式下比页面底色略亮一档，形成层次而不是一团黑 */
 .dark .prose pre {
-  background-color: oklch(0.205 0.006 285.9);
-  border-color: oklch(1 0 0 / 12%);
+  background-color: var(--color-card);
+  border-color: var(--color-border);
 }
 
 /* 代码块里的行内代码不应再叠一层背景 */

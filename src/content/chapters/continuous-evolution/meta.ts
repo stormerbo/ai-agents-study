@@ -3,7 +3,7 @@ import type { Chapter } from '@/content/curriculum/schema';
 export const chapter = {
   id: 'continuous-evolution',
   stageId: 'stage-5-practice',
-  order: 24,
+  order: 25,
   title: '持续进化',
   subtitle: '上线之后，它怎么变更好',
   summary:

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书籍骨架 · 目录</title><link rel="stylesheet" href="assets/book.css"></head><body>
+<div class="book">
+  <div class="bookhead"><div class="row">
+    <span class="title">书籍骨架原型</span>
+    <span class="sub">目录页：全书 27 章 / 148 页 / 6 阶段的唯一入口</span>
+  </div></div>
+
+  <div class="bp">
+    ≥900px：单栏目录，页码右对齐等宽；章下可展开小节<br>
+    &lt;900px：同样单栏；小节列表默认折叠（只显示章 + 页码），避免长列表淹没屏幕
+  </div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">目录</span><span class="h-right">ii</span></div>
+      <div class="body">
+        <div style="min-width:0">
+          <div class="w"><span class="lbl">A · 目录说明（前置）</span><div class="in">
+            <div class="tiny">页码是全局坐标：第 122 页 = 上线之后的工程问题 第 1 节。引用「第 N 页」在任何位置都成立。</div>
+            <div class="tiny" style="margin-top:4px">阶段是建议顺序，不是硬门槛 —— 任意一页都可直接进入。</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">B · 阅读进度（书的位置感）</span><div class="in">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="flex:1;min-width:160px;height:6px;border:1px solid #1f1f1f"><div style="width:34%;height:100%;background:#cfcfcf"></div></div>
+              <span class="tiny mono">已读 50 / 148 页</span>
+              <span class="tiny">· 继续读第 51 页</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">规则：进度存本机；水合前渲染为 0，避免闪烁</div>
+          </div></div>
+
+          <div class="toc" style="margin-top:14px">
+            <h2>目录</h2>
+            <div class="tocsub">27 章 · 148 页 · 页码连续编号</div>
+  <div class="toc-part">
+    <div class="ph-line"><span>阶段 0 · 起点</span><span class="tiny">先看清全貌，再决定投入什么</span><span class="pp">p.1–4</span></div>
+    <div class="toc-ch"><span class="cn">00</span><span class="ct">AI Agent 全景与工程师的迁移地图</span><span class="cmeta">4 节</span><span class="cpg">1</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>为什么现在更容易把 agent 做成工程系统</span><span class="tp">1</span></div>
+      <div class="tl"><span>什么算 agent，什么不算</span><span class="tp">2</span></div>
+      <div class="tl"><span>需要重新验证的三个工程直觉</span><span class="tp">3</span></div>
+      <div class="tl"><span>这条路径怎么走，这个站怎么用</span><span class="tp">4</span></div>
+    </div>
+  </div>
+  <div class="toc-part">
+    <div class="ph-line"><span>阶段 1 · 地基</span><span class="tiny">把 LLM 当作一种新型依赖来对待</span><span class="pp">p.5–23</span></div>
+    <div class="toc-ch"><span class="cn">01</span><span class="ct">LLM 基础与 API 调用</span><span class="cmeta">6 节</span><span class="cpg">5</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>token 与上下文窗口：真正的稀缺资源</span><span class="tp">5</span></div>
+      <div class="tl"><span>采样参数：按模型与 SDK 契约迁移</span><span class="tp">6</span></div>
+      <div class="tl"><span>Messages API：system、多轮对话与流式响应</span><span class="tp">7</span></div>
+      <div class="tl"><span>模型选型与成本：用评测选择候选</span><span class="tp">8</span></div>
+      <div class="tl"><span>prompt caching：按 provider 契约评估前缀复用</span><span class="tp">9</span></div>
+      <div class="tl"><span>多厂商 API 契约：兼容不等于等价</span><span class="tp">10</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">02</span><span class="ct">Prompt 工程</span><span class="cmeta">5 节</span><span class="cpg">11</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>清晰直接：把“暗示”换成“明说”</span><span class="tp">11</span></div>
+      <div class="tl"><span>指令与数据分离：为什么必须划边界</span><span class="tp">12</span></div>
+      <div class="tl"><span>少样本示例：质量远比数量重要</span><span class="tp">13</span></div>
+      <div class="tl"><span>CoT 与 prefill：效果评估和 API 边界</span><span class="tp">14</span></div>
+      <div class="tl"><span>可靠性增强：从“这次对了”到“一直都对”</span><span class="tp">15</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">03</span><span class="ct">上下文工程</span><span class="cmeta">8 节</span><span class="cpg">16</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>上下文不是越多越好：两个实证</span><span class="tp">16</span></div>
+      <div class="tl"><span>system prompt 的高度：太具体会僵化，太抽象会失控</span><span class="tp">17</span></div>
+      <div class="tl"><span>即时检索：不要预先塞入所有可能用到的资料</span><span class="tp">18</span></div>
+      <div class="tl"><span>压缩与结构化笔记：上下文快满了怎么办</span><span class="tp">19</span></div>
+      <div class="tl"><span>子智能体：它首先是个上下文技巧</span><span class="tp">20</span></div>
+      <div class="tl"><span>Chat Template：你写的消息，模型看到的 token</span><span class="tp">21</span></div>
+      <div class="tl"><span>KV Cache 与 Prompt Cache：机制和适用边界</span><span class="tp">22</span></div>
+      <div class="tl"><span>Agent Skills：可组合的上下文单元</span><span class="tp">23</span></div>
+    </div>
+  </div>
+  <div class="toc-part">
+    <div class="ph-line"><span>阶段 2 · 核心原语</span><span class="tiny">让模型能动手、能入格式、能查资料、能记事、能看、能操作界面</span><span class="pp">p.24–54</span></div>
+    <div class="toc-ch"><span class="cn">04</span><span class="ct">Tool / Function Calling</span><span class="cmeta">5 节</span><span class="cpg">24</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>工具调用到底发生了什么</span><span class="tp">24</span></div>
+      <div class="tl"><span>工具描述即 prompt</span><span class="tp">25</span></div>
+      <div class="tl"><span>poka-yoke：缩小无效操作空间</span><span class="tp">26</span></div>
+      <div class="tl"><span>并行调用、错误处理与幂等</span><span class="tp">27</span></div>
+      <div class="tl"><span>工具数量的代价</span><span class="tp">28</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">05</span><span class="ct">结构化输出</span><span class="cmeta">4 节</span><span class="cpg">29</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>为什么“请在 prompt 里写清楚要 JSON”不够</span><span class="tp">29</span></div>
+      <div class="tl"><span>JSON Schema 与约束解码</span><span class="tp">30</span></div>
+      <div class="tl"><span>校验失败之后：重试、修复与降级</span><span class="tp">31</span></div>
+      <div class="tl"><span>schema 之外：业务规则怎么兜</span><span class="tp">32</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">06</span><span class="ct">检索</span><span class="cmeta">7 节</span><span class="cpg">33</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>检索补的是上下文，不能替代查询与推理</span><span class="tp">33</span></div>
+      <div class="tl"><span>切分划定检索的证据边界</span><span class="tp">34</span></div>
+      <div class="tl"><span>向量检索补语义召回，但仍有边界</span><span class="tp">35</span></div>
+      <div class="tl"><span>先量检索，再怪模型</span><span class="tp">36</span></div>
+      <div class="tl"><span>把检索接进循环：一次还是多轮</span><span class="tp">37</span></div>
+      <div class="tl"><span>索引有生命周期：更新、删除与切换</span><span class="tp">38</span></div>
+      <div class="tl"><span>检索权限过滤：先授权，再让模型看见</span><span class="tp">39</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">07</span><span class="ct">记忆</span><span class="cmeta">5 节</span><span class="cpg">40</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>上下文不是记忆</span><span class="tp">40</span></div>
+      <div class="tl"><span>写入：什么该记，什么绝对不能记</span><span class="tp">41</span></div>
+      <div class="tl"><span>读取：什么时候召回，以及误召回的代价</span><span class="tp">42</span></div>
+      <div class="tl"><span>遗忘、更新与冲突</span><span class="tp">43</span></div>
+      <div class="tl"><span>记忆的成本与评估</span><span class="tp">44</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">08</span><span class="ct">多模态输入</span><span class="cmeta">5 节</span><span class="cpg">45</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>图像是怎么进入上下文的</span><span class="tp">45</span></div>
+      <div class="tl"><span>PDF 与表格的三条路线</span><span class="tp">46</span></div>
+      <div class="tl"><span>分辨率、分块与成本</span><span class="tp">47</span></div>
+      <div class="tl"><span>视觉会怎么错</span><span class="tp">48</span></div>
+      <div class="tl"><span>把视觉接进循环</span><span class="tp">49</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">09</span><span class="ct">计算机使用</span><span class="cmeta">5 节</span><span class="cpg">50</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>它和工具调用的三点区别</span><span class="tp">50</span></div>
+      <div class="tl"><span>观测-动作循环</span><span class="tp">51</span></div>
+      <div class="tl"><span>失败模式</span><span class="tp">52</span></div>
+      <div class="tl"><span>权限与活动范围</span><span class="tp">53</span></div>
+      <div class="tl"><span>什么时候别用它</span><span class="tp">54</span></div>
+    </div>
+  </div>
+  <div class="toc-part">
+    <div class="ph-line"><span>阶段 3 · 范式与编排</span><span class="tiny">框架只是语法糖，先手写一遍再选</span><span class="pp">p.55–82</span></div>
+    <div class="toc-ch"><span class="cn">10</span><span class="ct">Agent 范式</span><span class="cmeta">5 节</span><span class="cpg">55</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>五类范式：一张对照表</span><span class="tp">55</span></div>
+      <div class="tl"><span>ReAct 的本质与失效模式</span><span class="tp">56</span></div>
+      <div class="tl"><span>计划是候选执行图，不是不可变契约</span><span class="tp">57</span></div>
+      <div class="tl"><span>自我复核何时有用，何时只是多一次调用</span><span class="tp">58</span></div>
+      <div class="tl"><span>怎么选：风险边界与下一步决策</span><span class="tp">59</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">11</span><span class="ct">手写一个 Agent 循环</span><span class="cmeta">6 节</span><span class="cpg">60</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>最小循环：循环的边界在哪里</span><span class="tp">60</span></div>
+      <div class="tl"><span>工具注册表要承担什么</span><span class="tp">61</span></div>
+      <div class="tl"><span>预算、上限与循环检测</span><span class="tp">62</span></div>
+      <div class="tl"><span>状态、持久化与断点恢复</span><span class="tp">63</span></div>
+      <div class="tl"><span>你写的这些，框架替你做了什么</span><span class="tp">64</span></div>
+      <div class="tl"><span>执行权与租约：过期 worker 不等于已停止</span><span class="tp">65</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">12</span><span class="ct">多智能体</span><span class="cmeta">6 节</span><span class="cpg">66</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>三种拓扑：谁向谁汇报</span><span class="tp">66</span></div>
+      <div class="tl"><span>多 Agent 成本估算：从输入量到账单</span><span class="tp">67</span></div>
+      <div class="tl"><span>上下文隔离的收益与边界</span><span class="tp">68</span></div>
+      <div class="tl"><span>边界上的三种失败模式</span><span class="tp">69</span></div>
+      <div class="tl"><span>先别用：三个替代方案</span><span class="tp">70</span></div>
+      <div class="tl"><span>协作层的三种失败：并发、趋同、级联</span><span class="tp">71</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">13</span><span class="ct">框架选型</span><span class="cmeta">5 节</span><span class="cpg">72</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>框架替你做了什么</span><span class="tp">72</span></div>
+      <div class="tl"><span>三种抽象模型</span><span class="tp">73</span></div>
+      <div class="tl"><span>抽象在哪里泄漏</span><span class="tp">74</span></div>
+      <div class="tl"><span>反方立场：12-Factor Agents</span><span class="tp">75</span></div>
+      <div class="tl"><span>选型矩阵与迁移成本</span><span class="tp">76</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">14</span><span class="ct">MCP</span><span class="cmeta">6 节</span><span class="cpg">77</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>为什么要一个协议</span><span class="tp">77</span></div>
+      <div class="tl"><span>三个角色与它们交换什么</span><span class="tp">78</span></div>
+      <div class="tl"><span>2026-07-28：协议被改成无状态</span><span class="tp">79</span></div>
+      <div class="tl"><span>写一个最小 server</span><span class="tp">80</span></div>
+      <div class="tl"><span>安全边界：接入第三方 server 意味着什么</span><span class="tp">81</span></div>
+      <div class="tl"><span>远程授权：token 属于哪个资源</span><span class="tp">82</span></div>
+    </div>
+  </div>
+  <div class="toc-part">
+    <div class="ph-line"><span>阶段 4 · 生产化</span><span class="tiny">你的主场 —— 工程经验在这里才真正值钱</span><span class="pp">p.83–125</span></div>
+    <div class="toc-ch"><span class="cn">15</span><span class="ct">评估与可观测性</span><span class="cmeta">12 节</span><span class="cpg">83</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>先把「好」定义清楚</span><span class="tp">83</span></div>
+      <div class="tl"><span>Pass@k 与 Pass^k：能力和可靠性是两件事</span><span class="tp">84</span></div>
+      <div class="tl"><span>评测集从哪来，多小才够</span><span class="tp">85</span></div>
+      <div class="tl"><span>数据泄漏与「模型出题」的陷阱</span><span class="tp">86</span></div>
+      <div class="tl"><span>评测环境：分数来自完整运行配置</span><span class="tp">87</span></div>
+      <div class="tl"><span>消融：怎么知道哪个改动真的有用</span><span class="tp">88</span></div>
+      <div class="tl"><span>配对比较：同一任务上的差值怎么分析</span><span class="tp">89</span></div>
+      <div class="tl"><span>用模型打分：什么时候可信</span><span class="tp">90</span></div>
+      <div class="tl"><span>追踪：一次失败要能定位到那一轮</span><span class="tp">91</span></div>
+      <div class="tl"><span>置信区间：成功率估计需要多少样本</span><span class="tp">92</span></div>
+      <div class="tl"><span>把评测接进开发流程</span><span class="tp">93</span></div>
+      <div class="tl"><span>模型迁移：证明契约还在</span><span class="tp">94</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">16</span><span class="ct">沙箱与权限</span><span class="cmeta">5 节</span><span class="cpg">95</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>隔离解决什么问题</span><span class="tp">95</span></div>
+      <div class="tl"><span>隔离的层级</span><span class="tp">96</span></div>
+      <div class="tl"><span>文件系统与网络的最小权限</span><span class="tp">97</span></div>
+      <div class="tl"><span>凭据不该进入上下文</span><span class="tp">98</span></div>
+      <div class="tl"><span>执行策略与审计</span><span class="tp">99</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">17</span><span class="ct">安全与信任边界</span><span class="cmeta">6 节</span><span class="cpg">100</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>注入为什么在 agent 里升级了</span><span class="tp">100</span></div>
+      <div class="tl"><span>工具描述与返回值都是输入</span><span class="tp">101</span></div>
+      <div class="tl"><span>第三方工具就是第三方依赖</span><span class="tp">102</span></div>
+      <div class="tl"><span>数据外泄的三要素</span><span class="tp">103</span></div>
+      <div class="tl"><span>纵深防御：分层降低风险</span><span class="tp">104</span></div>
+      <div class="tl"><span>身份与租户：模型给出的 user_id 不是身份</span><span class="tp">105</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">18</span><span class="ct">成本与延迟</span><span class="cmeta">6 节</span><span class="cpg">106</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>成本的四种观察角度</span><span class="tp">106</span></div>
+      <div class="tl"><span>延迟被什么主导</span><span class="tp">107</span></div>
+      <div class="tl"><span>缓存与复用</span><span class="tp">108</span></div>
+      <div class="tl"><span>分级与路由</span><span class="tp">109</span></div>
+      <div class="tl"><span>预算闸门与熔断</span><span class="tp">110</span></div>
+      <div class="tl"><span>并发与背压：让拥塞有边界</span><span class="tp">111</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">19</span><span class="ct">人机协作</span><span class="cmeta">5 节</span><span class="cpg">112</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>自动化档位</span><span class="tp">112</span></div>
+      <div class="tl"><span>审批点怎么设计</span><span class="tp">113</span></div>
+      <div class="tl"><span>中断与恢复</span><span class="tp">114</span></div>
+      <div class="tl"><span>进度、可见性与信任</span><span class="tp">115</span></div>
+      <div class="tl"><span>流式与控制感</span><span class="tp">116</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">20</span><span class="ct">部署与交付</span><span class="cmeta">5 节</span><span class="cpg">117</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>部署形态</span><span class="tp">117</span></div>
+      <div class="tl"><span>版本与灰度</span><span class="tp">118</span></div>
+      <div class="tl"><span>故障与降级</span><span class="tp">119</span></div>
+      <div class="tl"><span>上线之后的循环</span><span class="tp">120</span></div>
+      <div class="tl"><span>恢复演练：证明备份和副作用能接上</span><span class="tp">121</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">21</span><span class="ct">上线之后的工程问题</span><span class="cmeta">4 节</span><span class="cpg">122</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>长任务、超时链与续读</span><span class="tp">122</span></div>
+      <div class="tl"><span>容量、并发与限流</span><span class="tp">123</span></div>
+      <div class="tl"><span>数据留存、脱敏与删除</span><span class="tp">124</span></div>
+      <div class="tl"><span>上游变更：模型与 API 会变</span><span class="tp">125</span></div>
+    </div>
+  </div>
+  <div class="toc-part">
+    <div class="ph-line"><span>阶段 5 · 实战与源码</span><span class="tiny">读最好的实现，做完整的项目</span><span class="pp">p.126–148</span></div>
+    <div class="toc-ch"><span class="cn">22</span><span class="ct">工具与上手</span><span class="cmeta">5 节</span><span class="cpg">126</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>工具地图（一）：检索链路</span><span class="tp">126</span></div>
+      <div class="tl"><span>工具地图（二）：编排与可观测性</span><span class="tp">127</span></div>
+      <div class="tl"><span>本地与开源模型：什么时候该自己跑</span><span class="tp">128</span></div>
+      <div class="tl"><span>动手：用 LangGraph 搭最小状态图</span><span class="tp">129</span></div>
+      <div class="tl"><span>界面：把审批与进度做出来</span><span class="tp">130</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">23</span><span class="ct">源码研读</span><span class="cmeta">5 节</span><span class="cpg">131</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>什么时候该读源码，以及怎样核实实现边界</span><span class="tp">131</span></div>
+      <div class="tl"><span>挑项目：按理由，不按热度</span><span class="tp">132</span></div>
+      <div class="tl"><span>沿着一次任务读到底</span><span class="tp">133</span></div>
+      <div class="tl"><span>横向对比：同一个能力的不同实现</span><span class="tp">134</span></div>
+      <div class="tl"><span>读完要产出什么</span><span class="tp">135</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">24</span><span class="ct">Coding Agent</span><span class="cmeta">5 节</span><span class="cpg">136</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>Coding Agent 为什么值得单独看</span><span class="tp">136</span></div>
+      <div class="tl"><span>搜索：在大仓库里找到那一处</span><span class="tp">137</span></div>
+      <div class="tl"><span>文件编辑：为什么模型总改错</span><span class="tp">138</span></div>
+      <div class="tl"><span>验证与恢复：报错之后该给它什么</span><span class="tp">139</span></div>
+      <div class="tl"><span>安全边界：能执行代码意味着什么</span><span class="tp">140</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">25</span><span class="ct">持续进化</span><span class="cmeta">2 节</span><span class="cpg">141</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>从轨迹里能学到什么</span><span class="tp">141</span></div>
+      <div class="tl"><span>从失败里提炼规则：历史数据与评测边界</span><span class="tp">142</span></div>
+    </div>
+    <div class="toc-ch"><span class="cn">26</span><span class="ct">综合项目</span><span class="cmeta">6 节</span><span class="cpg">143</span></div>
+    <div class="toc-lessons">
+      <div class="tl"><span>划范围：先决定不做什么</span><span class="tp">143</span></div>
+      <div class="tl"><span>骨架：先跑通，但别绕过边界</span><span class="tp">144</span></div>
+      <div class="tl"><span>加固：逐条过生产化清单</span><span class="tp">145</span></div>
+      <div class="tl"><span>交付：让人能接手</span><span class="tp">146</span></div>
+      <div class="tl"><span>复盘：判断与证据是否匹配</span><span class="tp">147</span></div>
+      <div class="tl"><span>最终验收：让证据替项目说话</span><span class="tp">148</span></div>
+    </div>
+  </div>
+          </div>
+
+          <div class="note" style="margin-top:14px">
+            <strong>与现版差异：</strong>现版章节页按阶段分卡片、章内节列表在章详情页里。
+            书的目录把「章 + 节 + 页码」一次摊开 —— 因为书的目录本来就承担「全局定位」职责。
+            小节可折叠，兼顾信息量与首屏高度。
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span class="f-left">目录</span><span class="pageno">ii</span></div>
+    </div>
+  </div>
+</div>
+</body></html>

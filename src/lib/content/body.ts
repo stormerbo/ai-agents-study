@@ -20,6 +20,7 @@ import { bodies as agentSecurityBodies } from '@/content/chapters/agent-security
 import { bodies as costAndLatencyBodies } from '@/content/chapters/cost-and-latency/body';
 import { bodies as humanInTheLoopBodies } from '@/content/chapters/human-in-the-loop/body';
 import { bodies as agentDeploymentBodies } from '@/content/chapters/agent-deployment/body';
+import { bodies as productionEngineeringBodies } from '@/content/chapters/production-engineering/body';
 import { bodies as readingSourceBodies } from '@/content/chapters/reading-source/body';
 import { bodies as capstoneBodies } from '@/content/chapters/capstone/body';
 import { bodies as toolingBodies } from '@/content/chapters/tooling/body';
@@ -64,6 +65,7 @@ const REGISTRY: Record<string, Record<string, BodyLoader>> = {
   'cost-and-latency': costAndLatencyBodies,
   'human-in-the-loop': humanInTheLoopBodies,
   'agent-deployment': agentDeploymentBodies,
+  'production-engineering': productionEngineeringBodies,
   'reading-source': readingSourceBodies,
   capstone: capstoneBodies,
   tooling: toolingBodies,

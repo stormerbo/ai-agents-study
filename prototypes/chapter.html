@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书籍骨架 · 章首页</title><link rel="stylesheet" href="assets/book.css"></head><body>
+<div class="book">
+  <div class="bookhead"><div class="row">
+    <span class="title">书籍骨架原型</span>
+    <span class="sub">章首页：章的「扉页 + 摘要 + 本章路线」，右页起</span>
+  </div></div>
+
+  <div class="bp">
+    ≥900px：书脊（56px，标当前章）+ 书页；页内「版心 + 边注」两栏<br>
+    &lt;900px：书脊转为页顶横条；边注落到正文之后
+  </div>
+
+  <div class="spread">
+    <div class="spine">
+      <span class="tiny mono">21</span>
+      <span class="v">上线之后的工程问题</span>
+      <span class="tiny mono">p.122</span>
+    </div>
+
+    <div class="page">
+      <div class="head">
+        <span class="h-left">阶段 4 · 生产化</span>
+        <span class="h-right">第 21 章</span>
+      </div>
+
+      <div class="body with-margin">
+        <div class="type">
+          <div class="w"><span class="lbl">A · 章号 + 章名（章首，视觉重心）</span><div class="in">
+            <div class="tiny mono">第 21 章</div>
+            <h1 style="margin-top:4px">上线之后的工程问题</h1>
+            <div class="lead" style="margin-top:6px">交付只是开始</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">B · 本章摘要（为什么这一章存在）</span><div class="in">
+            <div class="ph w-90"></div><div class="ph w-90"></div><div class="ph w-70"></div>
+            <div class="tiny" style="margin-top:6px">summary：第一次把 agent 放进生产，最容易漏掉的不是模型能力，而是四类工程问题</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">C · 学完能做到（可验证行为）</span><div class="in">
+            <div style="display:flex;flex-direction:column">
+              <div style="display:flex;gap:8px;padding:5px 0;border-top:1px dashed #c9c9c9"><span class="tiny mono">—</span><span class="tiny">能定义完整的超时链、取消语义与续读契约</span></div>
+              <div style="display:flex;gap:8px;padding:5px 0;border-top:1px dashed #c9c9c9"><span class="tiny mono">—</span><span class="tiny">能算出并发容量与限流策略</span></div>
+              <div style="display:flex;gap:8px;padding:5px 0;border-top:1px dashed #c9c9c9"><span class="tiny mono">—</span><span class="tiny">能给出数据留存、脱敏与删除方案</span></div>
+              <div style="display:flex;gap:8px;padding:5px 0;border-top:1px dashed #c9c9c9"><span class="tiny mono">—</span><span class="tiny">能对上游变更建立探测与应对流程</span></div>
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">D · 本章路线（节列表 + 起始页码）</span><div class="in">
+            <div style="display:flex;flex-direction:column">
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:22px">1</span><span style="flex:1;font-size:12px">长任务、超时链与续读</span>
+                <span class="tiny mono">25 分</span><span class="tiny mono">p.122</span></div>
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:22px">2</span><span style="flex:1;font-size:12px">容量、并发与限流</span>
+                <span class="tiny mono">25 分</span><span class="tiny mono">p.123</span></div>
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:22px">3</span><span style="flex:1;font-size:12px">数据留存、脱敏与删除</span>
+                <span class="tiny mono">30 分</span><span class="tiny mono">p.124</span></div>
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:22px">4</span><span style="flex:1;font-size:12px">上游变更：模型与 API 会变</span>
+                <span class="tiny mono">30 分</span><span class="tiny mono">p.125</span></div>
+            </div>
+            <div class="tiny" style="margin-top:6px">规则：整行可点；页码是本章内的位置，不是全局跳转</div>
+          </div></div>
+
+          <div class="w solid" style="margin-top:12px"><span class="lbl">E · 工程视角对照（全站差异化主线，必留）</span><div class="in">
+            <div class="tiny">迁移成本：高</div>
+            <div class="ph w-90"></div>
+            <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px">
+              <div class="w"><span class="lbl">可以直接迁移</span><div class="in">
+                <div class="ph w-90"></div><div class="ph w-70"></div><div class="ph w-90"></div><div class="ph w-50"></div>
+              </div></div>
+              <div class="w solid"><span class="lbl">会失效的直觉（最值钱）</span><div class="in">
+                <div class="ph w-90"></div><div class="ph w-70"></div><div class="ph w-90"></div><div class="ph w-70"></div>
+              </div></div>
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">F · 建议先读（软提示）</span><div class="in">
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="tiny" style="border:1px dashed #9a9a9a;padding:3px 8px">第 20 章 部署与交付 p.117</span>
+              <span class="tiny" style="border:1px dashed #9a9a9a;padding:3px 8px">第 18 章 成本与延迟 p.106</span>
+              <span class="tiny" style="border:1px dashed #9a9a9a;padding:3px 8px">第 17 章 安全与信任边界 p.100</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">只是建议，不是门槛 —— 书可以跳着读</div>
+          </div></div>
+        </div>
+
+        <aside class="margin">
+          <div class="mtitle">边注栏</div>
+          <div class="w"><span class="lbl">G · 本章延伸阅读</span><div class="in">
+            <div class="mitem"><strong>WHATWG SSE</strong><div class="tiny">why：续读语义只有规范写清</div><div class="tiny mono">规范 · 英文</div></div>
+            <div class="mitem"><strong>OWASP Logging</strong><div class="tiny">why：记录足以重建事件的信息</div><div class="tiny mono">官方文档</div></div>
+            <div class="mitem"><strong>Claude 模型弃用</strong><div class="tiny">why：退役时间线与迁移路径</div><div class="tiny mono">官方文档</div></div>
+            <div class="tiny" style="margin-top:6px">9 篇 · 折叠</div>
+          </div></div>
+          <div class="w" style="margin-top:10px"><span class="lbl">H · 本章实验 / 作业</span><div class="in">
+            <div class="ph w-70"></div>
+            <div class="tiny" style="margin-top:4px">有则显示；实验需要自己的 Key</div>
+          </div></div>
+        </aside>
+      </div>
+
+      <div class="foot">
+        <span class="f-left">第 21 章 · 上线之后的工程问题</span>
+        <span class="f-right">阶段 4 · 生产化</span>
+        <span class="pageno">122</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>书脊的作用：</strong>滚动时始终可见「我在第几章 / 第几页」。
+    站点版只有顶部导航栏，翻到长文中段就失去位置感；书脊把位置感固定在视线左侧。
+  </div>
+</div>
+<nav class="pbar">
+  <span class="t">BOOK WIREFRAME</span>
+  <a href="index.html">索引</a>
+  <a href="cover.html">封面</a>
+  <a href="toc.html">目录</a>
+  <a href="part.html">阶段扉页</a>
+  <a href="chapter.html">章首页</a>
+  <a href="lesson.html">正文页</a>
+  <a href="apparatus.html">书末附录</a>
+</nav>
+</body></html>

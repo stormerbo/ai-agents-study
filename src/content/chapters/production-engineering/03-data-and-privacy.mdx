@@ -1,0 +1,282 @@
+---
+lesson: production-engineering/data-and-privacy
+title: 数据留存、脱敏与删除
+status: drafting
+---
+
+第 17 章讲的是安全边界：谁能做什么、什么不能越过。这一节讲的是另一件事：**你的系统里会存下什么、存多久、怎么删**。
+
+这一节必须在上线前定，因为 agent 的轨迹里同时混着用户原文、模型推断和下游业务数据 —— 事后想脱敏时，你已经分不清哪段是谁写的了。
+
+## 会存下哪些数据
+
+一次任务至少产生四类数据，来源与敏感度各不相同：
+
+| 类别 | 例子 | 谁产生的 | 敏感度来源 |
+|---|---|---|---|
+| 请求输入 | 用户消息、上传文档、附件 | 用户 | 用户原文，可能含个人信息 |
+| 模型输出 | 回答、计划、工具调用参数 | 模型 | 可能是推断出的敏感结论 |
+| 工具参数与返回值 | 订单详情、账户状态、检索片段 | 下游系统 | 业务数据，最容易低估 |
+| 轨迹与日志 | 事件流、调试信息、错误上下文 | 你的系统 | 上述三类的混合 |
+
+还有第五类不在你的机房：**发给 provider 的内容**。它是否被保留、保留多久、是否用于训练，取决于你实际使用的那个产品与账户协议。Anthropic 与 OpenAI 都公开了各自的数据保留与隐私条款，商用 API、消费者产品、个人与企业账户的条款并不相同。
+
+**判据**：选型阶段就要核对「我实际用的这个产品的条款」，而不是看通用介绍。需要零保留时，确认是否要单独的协议或企业档位 —— 这通常不是默认开启的。
+
+<Mermaid
+  chart={`
+flowchart TB
+    U["用户输入"] --> P["发给 provider"]
+    U --> S1["你的存储：请求记录"]
+    P --> O["模型输出"]
+    O --> T["工具调用"]
+    T --> D["下游业务数据"]
+    O --> S2["你的存储：输出记录"]
+    T --> S3["你的存储：工具往返"]
+    S1 --> TR["轨迹 / 日志"]
+    S2 --> TR
+    S3 --> TR
+    P -.->|"保留期由 provider 条款决定"| PR["provider 侧留存"]
+    TR --> DEL["删除请求必须穿透<br/>数据库 / 对象存储 / 日志索引 / 备份"]
+`}
+/>
+
+## 为什么「先存着以后再说」特别危险
+
+普通服务里，日志多存几天通常只是成本问题。agent 场景有三个额外的麻烦：
+
+**第一，来源已经不可分辨。** 轨迹里的一段文本，你无法可靠判断它是用户写的、模型推断的、还是下游返回的。事后脱敏时，要么全脱（丢失排障能力），要么不脱（保留风险）。
+
+**第二，删除要穿透所有副本。** 数据库、对象存储、日志索引、备份 —— 少穿透一处，删除请求就是假的。备份通常只能整体过期，这一段要单独设计。
+
+**第三，上游侧不在你控制范围内。** 你删掉了自己的记录，provider 那边的保留期仍然按其条款执行。所以「我们支持删除」这句话必须说清范围。
+
+**判据**：上线前能回答四个问题 —— 存什么、存多久、谁能看、怎么删。第四个问题要具体到「删除请求会触达哪些存储、哪些副本无法立即生效、它们何时自然过期」。
+
+## 日志该记什么
+
+OWASP Logging Cheat Sheet 的原则是：记录**足以重建事件**的信息，但不记录敏感数据本身。
+
+需要的：身份标识（脱敏后）、事件类型、时间、结果、关联 id、模型与版本、token 用量、停止原因。
+
+通常不需要的：凭据、完整请求体、原始工具返回值、模型输出的全文。
+
+```json
+{
+  "event": "tool_call_completed",
+  "trace_id": "tr_9f21c4",
+  "task_id": "t_7f21a9",
+  "tenant_id": "tenant_demo",
+  "tool": "lookup_order",
+  "duration_ms": 412,
+  "status": "ok",
+  "args_ref": "encrypted://tool-args/tr_9f21c4/1",
+  "args_sha256": "sha256:…",
+  "result_summary": { "order_found": true, "field_count": 7 },
+  "model": "model-id-as-requested",
+  "stop_reason": "end_turn"
+}
+```
+
+（示例：构造数据，未实跑。`args_ref` 指向受控存储而非原文；`args_sha256` 只在可信存储未被篡改的威胁模型下才有比对意义 —— 若存储本身可被修改，摘要提供不了防篡改保证。）
+
+**判据**：一个字段该不该进日志，问「排障时我是否真的需要它的原文」。答案是「只需要知道有没有」时，就记摘要或布尔值，不记原文。
+
+**失败形态**：把完整 prompt 与工具返回值打进日志（最常见）；脱敏规则只覆盖了部分字段；日志保留期与数据库保留期不一致，删除后日志里还有；调试时临时打开全量日志，忘了关。
+
+## 保留期怎么定：按类别而不是一刀切
+
+「日志保留 30 天」这类单一数字通常不够用，因为四类数据的用途与风险不同：
+
+| 类别 | 为什么需要留 | 保留期的决定因素 |
+|---|---|---|
+| 请求输入 | 排障、复现 | 是否含个人信息；能否脱敏后留 |
+| 模型输出 | 评测集构建、回归 | 能否作为黄金样本；是否含推断结论 |
+| 工具往返 | 副作用对账、审计 | **对账窗口**与合规要求 |
+| 轨迹 / 日志 | 排障 | 能否定位问题；体积与成本 |
+
+**判据**：工具往返的保留期不能短于你的对账窗口。如果下游的查询接口只保留 7 天的记录，而你的对账流程可能跑到第 10 天，那这段数据在需要时就查不到了 —— 这时候保留期不是隐私问题，是正确性问题。
+
+**产物**：一张保留期表，每行写明类别、保留期、依据、清理方式（定时任务 / 手动 / 备份自然过期）、以及清理失败时谁会收到告警。
+
+**失败形态**：保留期写在配置里但没有清理任务（等于无限期保留）；清理任务跑失败但没人知道；只清主表不清索引；保留期短于对账或审计窗口。
+
+## 删除请求要能验证
+
+「支持删除」这句话要能被检验。可执行的做法是给每个存储一个「按记录 id 查询是否还有残留」的检查，删除流程结束时把检查结果如实返回。
+
+```text
+DELETE /privacy/records/r_1
+→ {
+    "db": "removed",
+    "blobs": "removed",
+    "log_index": "removed",
+    "backups": "pending_expiry",
+    "backup_expiry_at": "2026-12-18T00:00:00+08:00",
+    "verified_at": "2026-12-04T10:31:02+08:00"
+  }
+```
+
+**判据**：删除响应必须如实区分「已删除」与「待过期」。把它们都报成 `removed`，在用户追问时会变成信任问题 —— 而且它掩盖了一个真实的工程事实：备份通常只能整体轮转。
+
+**失败形态**：删除是异步的但接口返回同步成功（用户以为立刻生效）；删除失败但返回 200；只删除了最新数据，历史版本/审计表里还有；删除请求本身没有审计记录（谁在什么时候删了什么）。
+
+## 脱敏规则的失效方式
+
+脱敏代码的失效通常很安静，因为被脱掉的字段看起来「没问题」：
+
+- **漏掉某个类型**：只处理字符串，数值型敏感字段（金额、身份证号）原样落盘。
+- **漏掉嵌套结构**：列表里的对象、嵌套字典里的字段没走到脱敏函数。
+- **规则过宽**：把业务必需的字段也脱了，排障时失去线索。
+- **摘要被当成防篡改**：普通 SHA-256 在「同一方能同时改参数和摘要」的威胁模型下提供不了完整性保证 —— 要防篡改需要访问控制、不可变存储或带密钥的完整性机制。
+- **调试开关**：临时关闭脱敏后忘记恢复。
+
+**判据**：脱敏规则必须有测试覆盖，且测试要包含**嵌套结构与非字符串类型**。只测一个扁平字符串字典的脱敏测试，等于没测。
+
+## 一个可运行的脱敏与留存判定
+
+下面这段代码演示三件事：字段级脱敏、按敏感级别决定是否落盘、以及删除请求如何遍历所有存储。**它是离线 fixture**，规则本身是示意 —— 真实规则必须按你的数据分类政策定义。
+
+```python
+# retention.py —— 字段级脱敏与删除遍历（离线 fixture）
+"""演示：
+1. 敏感字段脱敏后进日志，原文进受控存储并留引用
+2. 不同类别的数据有不同保留期
+3. 删除请求要遍历所有存储，并如实报告哪些副本无法立即删除
+"""
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+
+
+SENSITIVE = {"email", "phone", "address", "order_id", "amount"}
+RETENTION_DAYS = {"request": 30, "output": 30, "tool_args": 7, "trace": 14}
+
+
+def mask(value: str) -> str:
+    """保留形状、隐藏内容。示意规则：真实规则按数据分类政策定义。"""
+    if "@" in value:                      # 邮箱
+        local, _, domain = value.partition("@")
+        return f"{local[:1]}***@{domain}"
+    digits = re.sub(r"\D", "", value)
+    if len(digits) >= 4:                  # 电话 / 订单号：保留末 4 位用于人工核对
+        return f"***{digits[-4:]}"
+    return "***"
+
+
+def digest(value: str) -> str:
+    h = hashlib.sha256(value.encode()).hexdigest()[:16]
+    return "sha256:" + h
+
+
+@dataclass
+class Store:
+    """模拟四个存储：数据库、对象存储、日志索引、备份。"""
+    db: dict = field(default_factory=dict)
+    blobs: dict = field(default_factory=dict)
+    logs: dict = field(default_factory=dict)
+    backups: list = field(default_factory=list)   # 只能整体过期
+
+    def write(self, category: str, record_id: str, payload: dict) -> dict:
+        safe = {k: (mask(v) if k in SENSITIVE and isinstance(v, str) else v)
+                for k, v in payload.items()}
+        ref = f"blob://{category}/{record_id}"
+        self.db[record_id] = {"category": category, "ref": ref, "safe": safe}
+        self.blobs[ref] = payload                      # 原文只在受控存储里
+        canonical = str(sorted(payload.items()))
+        self.logs[record_id] = {**safe, "args_sha256": digest(canonical)}
+        return safe
+
+    def delete(self, record_id: str) -> dict:
+        """删除请求：逐个存储处理，并如实报告残留。"""
+        record = self.db.pop(record_id, None)
+        if record is None:
+            return {"deleted": False, "reason": "not_found"}
+        self.blobs.pop(record["ref"], None)
+        self.logs.pop(record_id, None)
+        in_backup = any(record_id in b for b in self.backups)
+        return {
+            "deleted": True,
+            "db": "removed",
+            "blobs": "removed",
+            "logs": "removed",
+            "backups": "pending_expiry" if in_backup else "not_present",
+        }
+
+
+if __name__ == "__main__":
+    s = Store()
+    # 备份里也有一份（模拟「删除前已归档」）
+    s.backups.append({"r_1": {"note": "archived copy"}})
+
+    safe = s.write("tool_args", "r_1", {
+        "email": "zhangsan@example.com",
+        "order_id": "ORD-88213",
+        "amount": 4820,
+        "note": "客户要求退款",
+    })
+    print("log-safe:")
+    for k, v in safe.items():
+        print(f"  {k}={v!r}")
+    print("blob ref:", s.db["r_1"]["ref"])
+    print("log entry args_sha256:", s.logs["r_1"]["args_sha256"])
+
+    # 校验：原文确实只在 blob 里，日志里是脱敏值
+    assert "zhangsan@example.com" not in str(s.logs)
+    assert s.blobs["blob://tool_args/r_1"]["email"] == "zhangsan@example.com"
+
+    result = s.delete("r_1")
+    print("delete:")
+    for k, v in result.items():
+        print(f"  {k}={v}")
+    print("after: db=%r blobs=%r logs=%r" % (s.db, s.blobs, s.logs))
+    print("retention(days):")
+    for k, v in RETENTION_DAYS.items():
+        print(f"  {k}={v}")
+```
+
+运行：
+
+```bash
+python3 retention.py
+```
+
+输出：
+
+```text
+log-safe:
+  email='z***@example.com'
+  order_id='***8213'
+  amount=4820
+  note='客户要求退款'
+blob ref: blob://tool_args/r_1
+log entry args_sha256: sha256:709ec04c42eab865
+delete:
+  deleted=True
+  db=removed
+  blobs=removed
+  logs=removed
+  backups=pending_expiry
+after: db={} blobs={} logs={}
+retention(days):
+  request=30
+  output=30
+  tool_args=7
+  trace=14
+```
+
+**实跑状态：已在本地运行（Python 3），输出与上方一致，未调用 provider。** 两个断言通过：日志里没有原文、原文只在受控存储里。
+
+注意 `delete` 的返回值：`backups` 是 `pending_expiry` 而不是 `removed`。**这正是必须如实表达的部分** —— 对用户说「已删除」时，如果备份里还有一份，那句话就是不准确的。真实系统要么等备份自然过期后补删，要么在隐私政策里说明这个窗口。
+
+另外注意 `amount` 没有被脱敏：这份示意规则只覆盖了字符串类型。这是个刻意的提醒 —— 脱敏规则漏掉某个类型或字段是这类代码最常见的失效方式，需要靠测试覆盖，而不是靠读代码发现。
+
+## 常见坑
+
+- **全量存轨迹**：排障最方便，也最容易变成合规事故。
+- **只脱敏日志，不脱敏数据库**：日志干净了，业务表里原文照旧。
+- **删除只删主表**：对象存储、日志索引、备份里的副本还在。
+- **把 provider 侧留存当成自己的责任范围**：两边的保留期是独立的两件事。
+- **调试开关忘记关**：临时打开的全量日志长期留在生产上。
+- **保留期写在配置里但没有执行**：没有定期清理任务的保留期等于没有。

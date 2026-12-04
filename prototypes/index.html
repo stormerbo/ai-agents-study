@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书籍骨架原型 · 索引</title><link rel="stylesheet" href="assets/book.css"></head><body>
+<div class="book">
+  <div class="bookhead"><div class="row">
+    <span class="title">书籍骨架原型</span>
+    <span class="sub">把「网站」重构成「一本书」· 2026-12-04</span>
+  </div></div>
+
+  <div class="note">
+    <strong>这是骨架原型，不是视觉稿。</strong>
+    只表达书的结构：封面、目录、扉页、书页、页码、天头地脚、书脊、边注、附录。
+    灰阶与虚线是占位语义，不代表最终配色与字体。数据取自站内真实章节与节标题，页码按全局节序连续编号。
+  </div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">原型索引</span><span class="h-right">—</span></div>
+      <div class="body">
+        <div class="type" style="max-width:none">
+          <h1 style="font-size:20px">一本书的六个部分</h1>
+          <p class="lead">阅读顺序即原型顺序：封面 → 凡例 → 目录 → 阶段扉页 → 章首页 → 正文页 → 书末附录。</p>
+
+          <div class="w" style="margin-top:16px"><span class="lbl">01 · 封面 + 凡例</span><div class="in">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <a href="cover.html" style="font-size:15px;font-weight:600">封面页</a>
+              <span class="tiny mono">p.i – p.ii</span>
+              <span class="tag tiny" style="border:1px solid #1f1f1f;padding:1px 5px">入口</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">
+              封面只做一件事：确认你拿对了书。不放阶段列表、不放三种读法、不放进度条。<br>
+              凡例页说清阅读约定（依据标注 / 实跑状态 / 数字处理 / 术语 / 页码引用）。
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">02 · 目录</span><div class="in">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <a href="toc.html" style="font-size:15px;font-weight:600">目录页</a>
+              <span class="tiny mono">27 章 / 148 页</span>
+              <span class="tag tiny" style="border:1px solid #1f1f1f;padding:1px 5px">全局定位</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">
+              「章 + 节 + 页码」一次摊开，页码右对齐等宽；小节可折叠。含阅读进度条。
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">03 · 阶段扉页</span><div class="in">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <a href="part.html" style="font-size:15px;font-weight:600">阶段扉页</a>
+              <span class="tiny mono">6 张</span>
+              <span class="tag tiny" style="border:1px dashed #9a9a9a;padding:1px 5px">喘息点</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">
+              每 4–7 章前插入一张：大面积留白 + 阶段目标 + 包含的章与起始页。强制停顿一次。
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">04 · 章首页</span><div class="in">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <a href="chapter.html" style="font-size:15px;font-weight:600">章首页</a>
+              <span class="tiny mono">27 张</span>
+              <span class="tag tiny" style="border:1px solid #1f1f1f;padding:1px 5px">书脊首次出现</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">
+              章号 + 摘要 + 学完能做到 + 本章路线（带页码）+ 工程视角对照 + 建议先读；右栏边注放延伸阅读。
+            </div>
+          </div></div>
+
+          <div class="w solid" style="margin-top:12px"><span class="lbl">05 · 正文页（核心）</span><div class="in">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <a href="lesson.html" style="font-size:15px;font-weight:600">正文页</a>
+              <span class="tiny mono">148 页</span>
+              <span class="tag tiny" style="border:1px solid #1f1f1f;padding:1px 5px">全书主体</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">
+              天头（阶段 › 章 › 节）+ 版心 68ch + 边注（延伸阅读 / 实验 / 术语首现）+ 地脚页码。<br>
+              图表带编号（表 21-1、图 21-1），可被正文交叉引用；自检回看目标用页码表达。
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">06 · 书末附录</span><div class="in">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <a href="apparatus.html" style="font-size:15px;font-weight:600">附录 A/B/C</a>
+              <span class="tiny mono">资源索引 / 词汇表 / 实验与作业</span>
+            </div>
+            <div class="tiny" style="margin-top:6px">
+              查阅型内容放书末：正文页用边注给最小够用引用，完整清单在附录，一次查完。<br>
+              词汇表带「首现页码」—— 读者可回到首次定义处（现站 glossary.ts 全站 0 处使用）。
+            </div>
+          </div></div>
+
+          <h2 style="margin-top:28px">书的隐喻带来什么</h2>
+          <div class="tbl" style="margin-top:10px"><table>
+            <thead><tr><th>维度</th><th>站点骨架</th><th>书籍骨架</th></tr></thead>
+            <tbody>
+              <tr><td>位置感</td><td>只有顶部导航，翻到中段就迷失</td><td>天头地脚 + 书脊 + 页码，始终可见</td></tr>
+              <tr><td>引用方式</td><td>「见第 21 章第 1 节」—— 需跳转解析</td><td>「见 p.122」—— 全局坐标，任何位置成立</td></tr>
+              <tr><td>查阅内容</td><td>资源库 / 实验 / 作业三个孤立页面</td><td>边注给最小引用 + 书末附录给完整清单</td></tr>
+              <tr><td>阶段边界</td><td>「阶段 N」小标签，几乎不可见</td><td>扉页强制停顿，边界明确</td></tr>
+              <tr><td>术语</td><td>glossary.ts 存在但全站 0 使用</td><td>词汇表带首现页码，可回溯定义</td></tr>
+              <tr><td>首屏负担</td><td>首页同时做介绍/导航/统计/说服</td><td>封面只确认拿对书，其余交给目录</td></tr>
+            </tbody>
+          </table></div>
+
+          <h2 style="margin-top:28px">待确认的三个问题</h2>
+          <div style="margin-top:10px;display:flex;flex-direction:column">
+            <div style="display:flex;gap:10px;padding:8px 0;border-top:1px dashed #c9c9c9">
+              <span class="tiny mono" style="width:20px">?</span>
+              <div><strong>页码用阿拉伯数字还是「章-节」复合码</strong>
+                <div class="tiny">阿拉伯（p.122）简单可排序；复合码（21-1）重排章序时页码不变。考虑到本站改过章号，复合码可能更稳。</div></div>
+            </div>
+            <div style="display:flex;gap:10px;padding:8px 0;border-top:1px dashed #c9c9c9">
+              <span class="tiny mono" style="width:20px">?</span>
+              <div><strong>资源库 241 条是否全部收进附录 A</strong>
+                <div class="tiny">全收则附录很长（可能 20+ 页）；只收必读 + 正文边注引用的，其余保留独立页面。</div></div>
+            </div>
+            <div style="display:flex;gap:10px;padding:8px 0;border-top:1px dashed #c9c9c9">
+              <span class="tiny mono" style="width:20px">?</span>
+              <div><strong>搜索与知识地图在书里怎么安放</strong>
+                <div class="tiny">书没有全局搜索与依赖图。选项：做成「附录 D 索引」与「附录 E 依赖图」，或保留为书外的工具页。</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span class="f-left">原型索引</span><span class="pageno">—</span></div>
+    </div>
+  </div>
+</div>
+<nav class="pbar">
+  <span class="t">BOOK WIREFRAME</span>
+  <a href="index.html">索引</a>
+  <a href="cover.html">封面</a>
+  <a href="toc.html">目录</a>
+  <a href="part.html">阶段扉页</a>
+  <a href="chapter.html">章首页</a>
+  <a href="lesson.html">正文页</a>
+  <a href="apparatus.html">书末附录</a>
+</nav>
+</body></html>

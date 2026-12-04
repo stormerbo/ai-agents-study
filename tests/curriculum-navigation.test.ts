@@ -105,7 +105,11 @@ describe('CurriculumNavigation SSR contract', () => {
     );
     expect(html).toMatch(/<nav aria-label="课程目录"/);
     expect(html.match(/<ul\b/g)).toHaveLength(1 + stages.length + chapters.length);
-    expect(html.match(/<li\b/g)).toHaveLength(stages.length + chapters.length + allLessons.length);
+    // 每章在展开后的小节列表顶部多一个「第 N 章概览」入口（章页链接），
+    // 所以 li 数 = 阶段 + 章 + (章概览 + 节)
+    expect(html.match(/<li\b/g)).toHaveLength(
+      stages.length + chapters.length + chapters.length + allLessons.length,
+    );
     expect(html.match(/<summary\b/g)).toHaveLength(1 + stages.length + chapters.length);
     expect(detailsAttributes(html)[0]).not.toMatch(/(?:^|\s)open(?:=|\s|$)/);
     expect(html).toContain('data-curriculum-root');
@@ -167,12 +171,24 @@ describe('CurriculumNavigation SSR contract', () => {
     });
 
     expect(html).toMatch(/<nav aria-label="课程目录"/);
+    // 整行（summary）必须是展开/折叠的可点区，章页链接放在展开后的列表顶部。
+    //
+    // 三个约束都是实测踩出来的，缺一不可：
+    // 1. <summary> **必须是 <details> 的第一个子元素** —— 否则浏览器不认它是
+    //    disclosure 开关，会渲染出默认的「Details」占位文字。
+    // 2. 章名链接**不能**占据 summary 大部分宽度 —— 否则点 summary 中心会
+    //    跳转到章页而不是展开小节，用户想「展开看看」时会意外离开当前页。
+    // 3. <details> **不能放进 flex 容器** —— 展开后它的小节列表会与章名一起
+    //    成为 flex 项，实测把章号「09」挤进了小节列表里。
     expect(html).toMatch(
-      /<a[^>]*data-chapter-link[^>]*href="\/chapters\/sample-first"[^>]*>第 1 章 · 第一章<\/a><details[^>]*data-chapter-id="sample-first"[^>]*><summary[^>]*>/,
+      /<details[^>]*data-chapter-id="sample-first"[^>]*><summary[^>]*>.*?第一章.*?<\/summary><ul[^>]*><li><a[^>]*data-chapter-link[^>]*href="\/chapters\/sample-first"/,
     );
     expect(html).toMatch(
-      /<a[^>]*data-chapter-link[^>]*href="\/chapters\/sample-second"[^>]*>第 2 章 · 第二章<\/a><details[^>]*data-chapter-id="sample-second"[^>]*open[^>]*><summary[^>]*>/,
+      /<details[^>]*data-chapter-id="sample-second"[^>]*open[^>]*><summary[^>]*>.*?第二章.*?<\/summary><ul[^>]*><li><a[^>]*data-chapter-link[^>]*href="\/chapters\/sample-second"/,
     );
+    // 章链接文字应表明它是「章概览」入口
+    expect(html).toContain('第 1 章概览');
+    expect(html).toContain('第 2 章概览');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('href="/chapters/sample-first/opening"');
     expect(html).toContain('href="/chapters/sample-first/closing"');

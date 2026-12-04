@@ -1,0 +1,291 @@
+---
+lesson: production-engineering/capacity-and-limits
+title: 容量、并发与限流
+status: drafting
+---
+
+第 18 章算了成本，第 20 章讲了部署形态。这一节讲的是它们中间那层经常被跳过的东西：**这个服务到底能同时扛多少，超了之后表现成什么样**。
+
+先说结论：agent 服务不能按 QPS 做容量规划。一次请求会展开成不确定数量的模型往返，每次往返的 token 量也不确定，还可能调用会写下游的工具。QPS 在这里几乎不携带信息量。
+
+## 三笔互相独立的账
+
+| 账 | 约束的是什么 | 谁来定上限 | 超了会怎样 |
+|---|---|---|---|
+| 并发槽位 | 同时在跑的任务数 | 你（内存、连接、工具资源） | 排队或拒绝 |
+| token 速率 | 上游按 token 计的配额 | provider（账户档位） | 429，或服务端提前降级 |
+| 下游配额 | 每个工具/服务自己的限流 | 下游 | 工具失败、任务部分完成 |
+
+三笔账不能互相换算：一次调用可能只花 200 token 却占用一个槽位 90 秒；也可能 5 秒内烧掉几百万 token。**只限 QPS 会在长任务上被打穿；只限 token 会让槽位被占满、任务排队到超时。**
+
+**判据**：容量设计文档里必须能分别回答「同时最多跑几个」「每分钟最多多少 token」「每个下游最多多少并发」。写不出第三个，说明工具层没有配额意识 —— 而工具往往才是真正会挂的地方。
+
+<Mermaid
+  chart={`
+flowchart TB
+    R["请求到达"] --> Q{"并发槽位<br/>有空闲?"}
+    Q -->|"否"| D{"可排队?"}
+    D -->|"是"| W["持久化排队<br/>返回 task_id + Retry-After"]
+    D -->|"否"| REJ["429 + Retry-After"]
+    Q -->|"是"| P{"token 预算<br/>够本任务?"}
+    P -->|"否"| DEG["降级：换小模型 / 缩上下文 / 拒绝"]
+    P -->|"是"| RUN["执行"]
+    RUN --> U{"上游 429?"}
+    U -->|"是"| UP["按上游 Retry-After 退避<br/>计入上游限流指标"]
+    U -->|"否"| OK["完成"]
+    W --> R2["worker 领取"]
+    R2 --> Q
+`}
+/>
+
+## 拒绝还是排队
+
+容量打满时只有两种诚实的行为，混在一起就会变成「看起来在处理，实际什么都没发生」。
+
+**拒绝**：立刻返回 429，并带 `Retry-After`。适用于能立刻判断超载、且客户端可以安全重试的场景。`Retry-After` 可以是秒数或 HTTP-date。[RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after)
+
+**排队**：持久化任务，返回 `task_id` 与排队信息，客户端可以查询或取消。适用于任务必须完成、且等待可接受的场景。
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 12
+Content-Type: application/json
+
+{"error":"capacity_exhausted","reason":"concurrency_slots",
+ "limit":8,"in_flight":8}
+```
+
+**关键区分**：应用自己的限流与上游 provider 的限流必须分开计量。否则线上看到 429，你无法判断是自己打满了还是上游打满了 —— 这两种情况的处理完全不同（前者扩容量，后者降并发或换端点）。
+
+**判据**：429 的响应体里要能看出「哪一笔账满了」。只返回一个笼统的 `rate_limited`，排障时只能靠猜。
+
+## 硬失败不能丢进度
+
+预算超限时抛异常是最常见的错误实现：已经花掉的 token、已经完成的工具调用、已经拿到的中间结果，一起被丢掉。
+
+正确的做法是把超限当成一个**终态**，而不是一个异常：
+
+```json
+{
+  "task_id": "t_4b2e77",
+  "status": "budget_exhausted",
+  "stop_reason": "token_budget",
+  "usage": { "input_tokens": 48210, "output_tokens": 6120 },
+  "completed_steps": ["lookup_order", "search_policy"],
+  "pending_steps": ["send_email"],
+  "partial_available": true,
+  "resumable": true
+}
+```
+
+（示例：构造数据，未实跑。`resumable` 是否为真取决于前面章节讲过的持久化与副作用对账能力。）
+
+**产物**：一份「超限终态」的定义 —— 每个超限场景（并发、token、下游配额、deadline）分别落到什么状态、保留什么、能不能续。
+
+**失败形态**：超限时直接 `raise`，任务记录停在 `running`；超限后自动重试（把预算问题变成了预算放大）；把「上游 429」和「自身预算耗尽」记成同一个错误码。
+
+## 一个可运行的容量闸门
+
+下面这段代码演示三笔账怎么分别核算，以及超限时如何落终态。**它是离线 fixture，不调用 provider**，但闸门的形状是真实的。
+
+```python
+# capacity_gate.py —— 并发槽位、token 预算与下游配额的独立核算（离线 fixture）
+"""演示：
+1. 三笔账分别记账，互不换算
+2. 拒绝时给出可用的 Retry-After 与「哪笔账满了」
+3. 超限落终态并保留进度，而不是抛异常
+"""
+
+from dataclasses import dataclass, field
+
+
+class CapacityExhausted(Exception):
+    def __init__(self, reason: str, retry_after: int):
+        super().__init__(reason)
+        self.reason = reason
+        self.retry_after = retry_after
+
+
+@dataclass
+class Limits:
+    max_slots: int = 2          # 并发槽位
+    token_budget: int = 20_000  # 单任务 token 预算
+    tool_quota: int = 3         # 下游工具调用配额（整个任务）
+
+
+@dataclass
+class Gate:
+    limits: Limits
+    in_flight: int = 0
+    tool_calls: int = 0
+    used_tokens: int = 0
+    steps_done: list = field(default_factory=list)
+
+    def acquire_slot(self) -> None:
+        if self.in_flight >= self.limits.max_slots:
+            raise CapacityExhausted("concurrency_slots", retry_after=5)
+        self.in_flight += 1
+
+    def release_slot(self) -> None:
+        self.in_flight = max(0, self.in_flight - 1)
+
+    def charge_tokens(self, n: int) -> None:
+        if self.used_tokens + n > self.limits.token_budget:
+            raise CapacityExhausted("token_budget", retry_after=0)
+        self.used_tokens += n
+
+    def call_tool(self, name: str, cost: int) -> None:
+        if self.tool_calls + 1 > self.limits.tool_quota:
+            raise CapacityExhausted("tool_quota", retry_after=0)
+        # 先扣 token 再记账：预算不够时这次调用没有真正发生，
+        # 如果先加 tool_calls，超限终态里会多记一次并不存在的工具调用。
+        self.charge_tokens(cost)
+        self.tool_calls += 1
+        self.steps_done.append(name)
+
+
+def run_task(gate: Gate, plan: list) -> dict:
+    """plan 是 [(工具名, token 成本)]。超限时返回终态而不是抛给调用方。"""
+    gate.acquire_slot()
+    try:
+        for name, cost in plan:
+            gate.call_tool(name, cost)
+        return {"status": "done", "reason": None,
+                "retry_after": None, "steps": list(gate.steps_done),
+                "used_tokens": gate.used_tokens, "tool_calls": gate.tool_calls}
+    except CapacityExhausted as e:
+        # 终态保留已完成步骤与已花费 —— 不丢进度
+        return {"status": "budget_exhausted", "reason": e.reason,
+                "retry_after": e.retry_after, "steps": list(gate.steps_done),
+                "used_tokens": gate.used_tokens, "tool_calls": gate.tool_calls}
+    finally:
+        gate.release_slot()
+
+
+def show(label: str, result: dict) -> None:
+    """逐字段打印，避免一行过长。"""
+    print(f"{label}: status={result['status']} reason={result['reason']}")
+    print(f"  retry_after={result['retry_after']}")
+    print(f"  used_tokens={result['used_tokens']} "
+          f"tool_calls={result['tool_calls']}")
+    print(f"  steps={result['steps']}")
+
+
+if __name__ == "__main__":
+    # 场景一：正常完成
+    g1 = Gate(Limits())
+    plan_ok = [("lookup_order", 800), ("search_policy", 1200)]
+    show("normal", run_task(g1, plan_ok))
+
+    # 场景二：下游工具配额先满（只调了 3 次）
+    g2 = Gate(Limits(max_slots=2, token_budget=100_000, tool_quota=3))
+    plan = [("a", 100), ("b", 100), ("c", 100), ("d", 100)]
+    show("tool quota", run_task(g2, plan))
+
+    # 场景三：token 预算先满
+    g3 = Gate(Limits(max_slots=2, token_budget=1000, tool_quota=99))
+    show("token budget", run_task(g3, [("a", 600), ("b", 600)]))
+
+    # 场景四：槽位已满 —— 立刻拒绝并给出 Retry-After
+    g4 = Gate(Limits(max_slots=1))
+    g4.acquire_slot()
+    try:
+        g4.acquire_slot()
+    except CapacityExhausted as e:
+        print(f"slots: rejected={e.reason} retry_after={e.retry_after}")
+    g4.release_slot()
+```
+
+运行：
+
+```bash
+python3 capacity_gate.py
+```
+
+输出：
+
+```text
+normal: status=done reason=None
+  retry_after=None
+  used_tokens=2000 tool_calls=2
+  steps=['lookup_order', 'search_policy']
+tool quota: status=budget_exhausted reason=tool_quota
+  retry_after=0
+  used_tokens=300 tool_calls=3
+  steps=['a', 'b', 'c']
+token budget: status=budget_exhausted reason=token_budget
+  retry_after=0
+  used_tokens=600 tool_calls=1
+  steps=['a']
+slots: rejected=concurrency_slots retry_after=5
+```
+
+**实跑状态：已在本地运行（Python 3），输出与上方一致，未调用 provider。** 这验证的是**三笔账分开记账、超限落终态并保留进度**的形状；真实的配额数值、上游 429 的具体头字段与计费口径必须按你实际使用的端点核对。
+
+注意场景二和场景三的差别：同样是「任务没跑完」，原因完全不同（一个是下游配额、一个是 token 预算），保留下来的进度也不同。**这就是为什么超限终态里必须带 `reason`** —— 没有它，运维只能看到一堆「失败的任务」，无法归因。
+
+## 容量怎么估：三个可以算的量
+
+容量不是拍脑袋定的，至少有三个量可以算出来，而且它们的单位完全不同。
+
+**第一，并发槽位。** 它由资源决定，不是由流量决定。算式很直接：单任务同时占用的资源（内存峰值、数据库连接、工具并发）除以实例的可用资源，再乘实例数。真正容易被忽略的是**工具资源** —— 一个任务如果会开浏览器或占一个下游连接，那它占的就不只是内存。
+
+**第二，token 速率。** 它由上游配额决定。需要的量是「峰值时每分钟消耗多少 token」，而不是「平均」。因为 agent 的 token 消耗在任务之间差异极大，平均值会严重低估峰值。上游配额按账户档位给，超了就 429。
+
+**第三，排队等待。** 它由前两者与到达率共同决定。**槽位数 ÷ 平均任务时长 = 稳态吞吐**（Little 定律），如果到达率长期高于这个值，队列会无限增长 —— 这时要么扩容量，要么拒绝，不能指望「等一等就好」。
+
+**产物**：一份容量估算表，把这三个量分别算出来并写明假设。假设比数字更重要 —— 「平均任务 40 秒」这个假设一旦不成立，整张表都要重算。
+
+**判据**：如果你的容量文档里只有一个数字（通常是 QPS），那它一定漏了两笔账。
+
+## 排队时该告诉客户端什么
+
+排队不是「什么都不返回」。客户端至少需要知道三件事：任务已经被接受（有 `task_id`）、大概等多久（`Retry-After` 或排队位置）、能不能取消。
+
+```json
+{
+  "task_id": "t_91ac04",
+  "status": "queued",
+  "queue_position": 7,
+  "estimated_wait_seconds": 45,
+  "cancelable": true,
+  "poll_after_seconds": 15
+}
+```
+
+（示例：构造数据，未实跑。`estimated_wait_seconds` 只能是估计 —— 实际时长取决于在跑任务的真实长度，不要把它当承诺。）
+
+**判据**：`estimated_wait_seconds` 必须明确标注为估计值。把它当 SLA 写进接口文档，就是给自己挖坑 —— 队列里的任务时长分布如果变化，这个数字会持续失准。
+
+**失败形态**：排队后不返回任何位置信息，客户端只能盲目轮询；`Retry-After` 与实际排队时长无关，导致客户端过早重试反而加重负载；队列没有上限，积压到数据库撑爆。
+
+## 为什么不能只靠自动扩容解决
+
+自动扩容在无状态接口上很有效，在 agent 上有三个折扣：
+
+**启动不是瞬时的。** 一个 worker 要预热（加载 prompt、工具注册表、检索索引）才能接任务。扩容曲线比流量曲线慢，尖峰照样打穿。
+
+**上游配额不跟着扩容。** 你加机器，provider 的 token 配额没变 —— 结果是更多机器更快撞上 429。**扩容能解决槽位问题，解决不了 token 配额问题。**
+
+**下游配额也不跟着扩容。** 工具背后的服务有自己的限流，扩容只会更快把它打挂。
+
+**判据**：扩容策略必须与三笔账分别对齐。槽位可以靠加机器缓解；token 与下游配额只能靠降并发、换模型档位、排队或拒绝。如果你的容量方案里只有「加机器」，那它只覆盖了三笔账里的一笔。
+
+## 上游限流怎么读
+
+Anthropic 与 OpenAI 都会通过响应头暴露限流状态（剩余请求数、剩余 token、窗口重置时间等），超限时返回 429。具体的头名称、粒度与配额数值随 provider、模型与账户档位变化，**不要跨厂商套用字段名**，也 不要把某一次看到的配额数值写进代码常量。
+
+工程上要做的三件事：
+
+1. 把上游 429 单独计数，与自身限流分开。
+2. 遵守上游给的退避建议（或 `Retry-After`），不要用自己固定的退避覆盖它。
+3. 记录触发限流时的任务阶段 —— 是首轮就超、还是跑了十几轮之后超，这两种要分开处理。
+
+## 常见坑
+
+- **只按 QPS 限流**：长任务把槽位占满，QPS 却很低，容量悄悄耗尽。
+- **三笔账共用一个计数器**：超限时无法归因，只能整体扩容。
+- **超限抛异常**：已花的钱和已完成的步骤一起丢掉。
+- **自己限流与上游限流混成一个指标**：线上 429 无法定位来源。
+- **`Retry-After` 恒定写死**：客户端会齐刷刷地在同一时刻重试，形成二次尖峰。
+- **忽略下游配额**：模型调用没超，工具把下游打挂了，任务变成部分完成。

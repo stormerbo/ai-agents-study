@@ -4,10 +4,13 @@ import { SearchDialog } from '@/components/search/search-dialog';
 import { ThemeToggle } from './theme-toggle';
 
 const NAV = [
+  // 目录是书的全局定位入口，排在最前；知识地图是它的图形视图
+  { href: '/toc', label: '目录' },
   { href: '/map', label: '知识地图' },
   { href: '/chapters', label: '章节' },
   { href: '/labs', label: '实验' },
   { href: '/resources', label: '资源库' },
+  { href: '/glossary', label: '词汇表' },
   { href: '/about', label: '关于' },
 ] as const;
 

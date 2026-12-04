@@ -177,18 +177,8 @@ export function Playground({
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           <InlineMd text={lab.goal} />
         </p>
-        {lab.objectives.length > 0 && (
-          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-            {lab.objectives.map((o) => (
-              <li key={o} className="flex gap-2">
-                <span className="text-muted-foreground/50" aria-hidden>
-                  —
-                </span>
-                <InlineMd text={o} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {/* objectives 不在这里渲染 —— 页面把它前置到「点运行之前」，
+            否则读者跑完才看到该观察什么。这里只留配置区。 */}
       </header>
 
       {/* 端点配置 —— 厂商 / 地址 / 模型名 / Key 是**成套**保存的 */}

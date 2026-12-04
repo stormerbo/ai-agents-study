@@ -1,0 +1,302 @@
+---
+lesson: production-engineering/long-tasks
+title: 长任务、超时链与续读
+status: drafting
+---
+
+第 20 章讲过部署形态：同步、异步、常驻会话。但选了形态之后，真正把团队拖垮的是三件更具体的事：**超时链没有分层**、**取消语义含糊**、**断连之后接不回来**。这一节把它们逐项拆开，每一项都给出可以写进设计文档的判据。
+
+本节的默认前提是：**任务会跑很久，而且请求会断**。如果你的场景里这两件事都不会发生，那这一节的大部分内容确实用不上 —— 但请先确认，而不是假设。
+
+## 先画出超时链
+
+一次 agent 调用至少穿过四层，每层都有自己的超时：
+
+| 层 | 谁的超时 | 典型来源 | 超时后发生什么 |
+|---|---|---|---|
+| 客户端等待 | 浏览器 / 调用方 | 前端代码、SDK 默认值 | 界面报错，但服务端可能还在跑 |
+| 网关 / 负载均衡 | 基础设施 | Nginx、ALB、云厂商硬上限 | 返回 502/504，请求被切断 |
+| 应用请求 | 你的 handler | Web 框架、serverless 平台 | 抛异常，可能中断任务 |
+| 上游调用 | 模型 API / 工具 | SDK 超时、provider 限制 | 单次调用失败，可重试或降级 |
+
+**判据只有一条：内层必须严格小于外层，并且每一层都要能回答「超时那一刻，任务处于什么持久状态」。**
+
+最常见的错配是：网关 60 秒，而一次模型调用就能跑 90 秒。结果是客户端收到 504，你以为任务失败了，实际上模型还在生成、工具还在执行、副作用照常发生。这类问题在测试环境很难撞上 —— 因为测试数据快。
+
+所以配置时要做一次显式的算术：把最长的合法路径（轮次数 × 单轮上限 + 工具耗时 + 排队）算出来，确认它小于网关上限；做不到就换异步形态，而不是把超时调大到没人敢改。
+
+<Mermaid
+  chart={`
+flowchart LR
+    C["客户端<br/>等待超时"] --> G["网关<br/>硬上限"]
+    G --> A["应用请求<br/>handler 超时"]
+    A --> M["模型 API<br/>单次调用超时"]
+    A --> T["工具调用<br/>各自超时"]
+    M -.->|"必须更短"| A
+    A -.->|"必须更短"| G
+    G -.->|"必须更短"| C
+    A --> S["任务持久状态<br/>queued / running / unknown"]
+`}
+/>
+
+**产物**：一份超时链表格，每行写清「超时值 / 归谁配置 / 超时后任务落什么状态 / 谁来清理」。写不出第四列的那一层，就是将来会出事的那个。
+
+**失败形态**：三层超时值相同（看起来"对齐"了，实际上同时到期，你拿不到任何一层的错误信息）；只调大了外层而没调内层（长任务被硬上限切掉，任务状态变成"运行中"但没人负责）；工具调用没有单独超时（一个挂死的下游把整个任务拖到网关超时）。
+
+## 取消到底取消了哪些东西
+
+「取消」不是一个布尔值，它至少要区分四种情况：
+
+1. **任务还没被领取** —— 可以从队列撤回，无副作用。
+2. **模型请求进行中** —— 取决于 API/SDK 是否支持中断流式响应，以及中断后是否仍然计费。这需要按你用的端点核对，不能假设。
+3. **工具调用已发出、结果未回** —— 结果未知。
+4. **外部副作用已提交** —— 邮件已发、退款已提交、工单已创建。**取消撤销不了这些。**
+
+所以取消接口的返回值至少要能表达三件事：取消请求**是否被受理**、任务当前处于什么状态、**哪些步骤已经提交了外部效果**。
+
+```json
+{
+  "task_id": "t_7f21a9",
+  "cancel_requested": true,
+  "cancel_accepted": true,
+  "status": "cancelling",
+  "committed_steps": [
+    {
+      "step": "send_email",
+      "operation_id": "op_3c91e2",
+      "effect": "submitted",
+      "reversible": false,
+      "compensation": "none"
+    }
+  ],
+  "unknown_steps": [],
+  "note": "已提交的外部效果不会因取消而撤销；需要业务补偿或人工核对。"
+}
+```
+
+（示例：构造数据，未实跑。真实实现还需要并发控制、幂等与对账；这个 JSON 本身不提供任何保证。）
+
+**判据**：取消的语义必须写在接口契约里，而不是写在产品文档的一段话里。一个可执行的检验方式是问自己：**如果客户端在取消返回 200 之后立刻查询，它看到的应该是什么？如果答案不确定，说明语义没定清楚。**
+
+**失败形态**：取消返回 200 就认为一切停了（实际还有 worker 在跑）；取消与任务完成竞争时覆盖了终态（任务已经成功，取消请求把结果抹掉了）；把「取消」实现成删除任务记录，导致对账时查不到历史。
+
+## 断连之后靠什么接回来
+
+关键区分：**连接是传输层的，任务状态是应用层的。** 连接断了，任务可能还活着；连接没断，任务可能已经失败。这两件事必须分开记录。
+
+续读有两个层次：
+
+**第一层：事件续读。** SSE 规范里，客户端重连时会带上 `Last-Event-ID` 请求头，值是它最后一次收到的事件 id；服务端据此决定从哪里继续。服务端还能用 `retry:` 字段告诉客户端重连间隔。[WHATWG SSE 规范](https://html.spec.whatwg.org/multipage/server-sent-events.html)
+
+```text
+retry: 3000
+id: 42
+event: tool_result
+data: {"tool":"lookup_order","status":"ok"}
+
+id: 43
+event: assistant_text
+data: {"delta":"订单 A-1001 已发货"}
+```
+
+**第二层：任务状态续读。** 客户端拿到的 `task_id` 对应的持久记录是什么状态、能不能继续、要不要重新发起 —— 这必须由应用自己的任务表回答，不能指望 SSE 替你记。
+
+```text
+GET /agent/t_7f21a9
+→ { "status": "running", "event_cursor": 43, "resumable": true }
+
+GET /agent/t_7f21a9/events?after=43
+→ 从 44 开始重放；若无历史则返回 410 Gone 并说明原因
+```
+
+**判据**：不要伪造游标。如果事件没有持久化、不能重放，就明确告诉客户端「不可续读，请重新发起或查询任务状态」，而不是返回一个看起来能续、实际会丢事件的 cursor。
+
+**产物**：一份续读契约，写明「事件是否持久化 / 保留多久 / 重放是否幂等 / 不可续读时返回什么状态码」。
+
+**失败形态**：客户端重连后收到重复事件（没有按 id 去重）；服务端把「部分答案」当事件重放，但那段内容还没通过校验；任务已失败但事件流还在重放历史，客户端以为还在进行。
+
+## 一个完整的可运行例子
+
+下面这段代码把三层概念落到一个可执行的演示里：任务状态机、取消的四种情况、以及事件续读。**它用本地假执行器模拟模型与工具，不调用任何 provider**，因此能确定性地重现边界。
+
+```python
+# long_task.py —— 长任务的超时、取消与续读演示
+# （离线 fixture，未调用 provider）
+"""演示三件事：
+1. 取消要区分「未领取 / 执行中 / 已提交副作用 / 结果未知」
+2. 续读靠持久事件 + cursor，而不是靠连接
+3. 超时发生在哪一层，决定了任务落什么终态
+"""
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Event:
+    id: int
+    kind: str
+    payload: str
+
+
+@dataclass
+class Task:
+    task_id: str
+    status: str = "queued"          # queued/running/cancelling/done/failed
+    cancel_requested: bool = False
+    committed: list = field(default_factory=list)   # 已提交的外部效果
+    unknown: list = field(default_factory=list)     # 结果未知的步骤
+    events: list = field(default_factory=list)
+
+    def emit(self, kind: str, payload: str) -> None:
+        self.events.append(
+            Event(id=len(self.events) + 1, kind=kind, payload=payload)
+        )
+
+
+def run_task(task: Task, steps: list) -> None:
+    """假执行器：每个 step 是 (名称, 是否产生外部副作用, 是否会卡住)。"""
+    task.status = "running"
+    task.emit("status", "running")
+
+    for name, has_side_effect, stalls in steps:
+        # 取消检查点在每一步之前 —— 但已提交的效果不会因此消失
+        if task.cancel_requested:
+            task.status = "cancelling"
+            task.emit("cancel", f"stopped before {name}")
+            return
+
+        if stalls:
+            # 模拟「调用已发出但结果未回」——这是最难处理的一类
+            task.unknown.append(name)
+            task.emit("unknown", name)
+            continue
+
+        task.emit("step", name)
+        if has_side_effect:
+            task.committed.append(name)
+            task.emit("committed", name)
+
+    task.status = "done"
+    task.emit("status", "done")
+
+
+def read_events(task: Task, after: int) -> list:
+    """续读：只返回 after 之后的事件，不重放、不丢事件。"""
+    return [e for e in task.events if e.id > after]
+
+
+def cancel(task: Task) -> dict:
+    task.cancel_requested = True
+    return {
+        "task_id": task.task_id,
+        "cancel_accepted": True,
+        "status": task.status,
+        "committed_steps": list(task.committed),
+        "unknown_steps": list(task.unknown),
+    }
+
+
+if __name__ == "__main__":
+    t = Task("t_1")
+    steps = [
+        ("lookup_order", False, False),   # 只读，无副作用
+        ("send_email", True, False),      # 有外部副作用
+        ("create_ticket", True, True),    # 已发出但结果未知
+    ]
+
+    # 场景一：跑完整条路径，第三个步骤结果未知
+    run_task(t, steps)
+    print("status:", t.status)
+    print("committed:", t.committed)
+    print("unknown:", t.unknown)
+
+    # 场景二：续读 —— 客户端说「我收到 id<=2 了」
+    rest = read_events(t, after=2)
+    print("resume after=2 ->")
+    for e in rest:
+        print(f"  id={e.id} kind={e.kind} payload={e.payload}")
+
+    # 场景三：中途取消 —— 已提交的效果不会消失
+    t2 = Task("t_2")
+    t2.emit("status", "queued")
+    original_run = run_task
+
+    def run_then_cancel(task: Task, steps: list) -> None:
+        task.status = "running"
+        for name, has_side_effect, stalls in steps:
+            if task.cancel_requested:
+                task.status = "cancelling"
+                task.emit("cancel", f"stopped before {name}")
+                return
+            task.emit("step", name)
+            if has_side_effect:
+                task.committed.append(name)
+                task.emit("committed", name)
+            if name == "send_email":
+                cancel(task)   # 副作用提交之后立刻取消
+        task.status = "done"
+
+    run_then_cancel(t2, steps)
+    print("cancelled task status:", t2.status)
+    print("cancelled task committed:", t2.committed)
+```
+
+运行它：
+
+```bash
+python3 long_task.py
+```
+
+输出：
+
+```text
+status: done
+committed: ['send_email']
+unknown: ['create_ticket']
+resume after=2 ->
+  id=3 kind=step payload=send_email
+  id=4 kind=committed payload=send_email
+  id=5 kind=unknown payload=create_ticket
+  id=6 kind=status payload=done
+cancelled task status: cancelling
+cancelled task committed: ['send_email']
+```
+
+**实跑状态：已在本地运行（Python 3），输出与上方一致，未调用任何 provider。** 这段代码验证的是**状态机与续读的形状**，不代表任何真实 provider 的取消或计费行为 —— 那些必须按你实际使用的端点核对。
+
+注意第一组输出里一个容易忽略的细节：`create_ticket` 出现在 `unknown` 里，但**没有**出现在 `committed` 里。这正是「结果未知」与「已确认提交」的差别 —— 假执行器在结果返回之前就中断了，所以它无法确认这一步到底有没有生效。
+
+生产实现里这种情况必须进对账流程：既不能当作没执行（可能已经生效），也不能当作成功（可能根本没发出）。自动重试是这里最危险的动作 —— 如果接收方已经处理过，重试会造成重复副作用。
+
+## 超时值怎么定：三个可以问的问题
+
+「超时设多少」没有通用答案，但有三个问题能把答案逼出来。
+
+**第一问：最长的合法路径有多长？** 不是平均路径。列出这个接口允许的最大轮次、每轮输出上限、每个工具的最坏耗时，再加排队与重试。算出来的值如果超过网关上限，说明形态选错了 —— 换异步，而不是把网关上限调到没人敢动。
+
+**第二问：超时之后谁来清理？** 每一层超时都要有一个明确的负责方。网关超时不会通知你的 worker；应用请求抛异常不代表任务停止。如果某一层超时时没有任何组件负责把任务落到一个明确的终态，那这个状态就会一直是「运行中」，直到有人手动查库。
+
+**第三问：超时能被观测到吗？** 至少要区分「客户端等不下去」与「上游真的失败」。这两类如果记成同一个指标，超时问题会长期被掩盖在「偶发错误」里。给每一层超时单独打点，是排障时最先需要的证据。
+
+## 续读契约的最小字段
+
+把上面三段合起来，一份可复核的续读契约至少要包含这些字段。写不出其中任何一项，都说明这部分设计还没做完。
+
+| 字段 | 含义 | 写不出来意味着 |
+|---|---|---|
+| `events_persisted` | 事件是否落库、保留多久 | 续读能力不存在，客户端重连只能重发 |
+| `id_monotonic` | 事件 id 是否单调、可去重 | 重放会造成重复展示或重复动作 |
+| `replay_idempotent` | 重放是否幂等 | 重连可能触发两次副作用 |
+| `partial_validated` | partial 内容是否经过校验 | 会把未确认的结果当成答案给用户 |
+| `gone_semantics` | cursor 失效时返回什么 | 客户端会静默丢事件 |
+| `task_state_source` | 任务状态从哪查 | 把连接状态当成任务状态 |
+
+**判据**：这六个字段应该出现在接口文档里，而不是在某个人的脑子里。一个实用的检验方式是让同事只看这份契约去实现客户端 —— 他问出的每一个问题，都是契约缺的部分。
+
+## 常见坑
+
+- **把超时当成失败**：超时的真实含义是「这一层不再等了」，任务状态要靠持久记录查。
+- **取消与完成竞争**：终态写入需要条件更新（状态 + 版本号），否则取消会覆盖已完成的成功结果。
+- **续读没有去重**：客户端要按事件 id 去重，服务端要保证 id 单调且重放幂等。
+- **游标指向不存在的事件**：cursor 被清理后要返回明确的状态码，而不是从最新事件开始重放（那会静默丢事件）。
+- **把中间产物直接给用户**：partial 内容必须通过校验，且不能包含尚未确认的外部动作结果。

@@ -11,10 +11,10 @@ export const chapter = {
   id: 'what-is-an-agent',
   stageId: 'stage-0-orientation',
   order: 0,
-  title: 'AI Agent 全景与后端工程师的迁移地图',
+  title: 'AI Agent 全景与工程师的迁移地图',
   subtitle: '先看清全貌，再决定投入什么',
   summary:
-    'Agent 到底是什么、什么不算 agent；为什么它是概率性系统而你的后端直觉需要相应调整；以及这条学习路径的全貌与使用方法。',
+    'Agent 到底是什么、什么不算 agent；为什么它是概率性系统而你的工程直觉需要相应调整；以及这条学习路径的全貌与使用方法。',
   outcomes: [
     '能用一个具体标准判断某个需求该用 agent 还是该用 workflow',
     '能说出 LLM 作为依赖，与普通第三方服务的三处关键差别',
@@ -77,8 +77,8 @@ export const chapter = {
       id: 'what-is-an-agent/mindset-shift',
       chapterId: 'what-is-an-agent',
       slug: 'mindset-shift',
-      title: '需要调整的三个后端直觉',
-      summary: '后端经验大多仍然有用；输出可重复、成功响应等于任务成功、上下文等于精确状态这三种默认假设需要重新验证。',
+      title: '需要重新验证的三个工程直觉',
+      summary: '已有的工程经验大多仍然有用；输出可重复、成功响应等于任务成功、上下文等于精确状态这三种默认假设需要重新验证。',
       estimatedMinutes: 7,
       difficulty: 'intro',
       hasBody: true,

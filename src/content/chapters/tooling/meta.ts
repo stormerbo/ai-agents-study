@@ -3,7 +3,7 @@ import type { Chapter } from '@/content/curriculum/schema';
 export const chapter = {
   id: 'tooling',
   stageId: 'stage-5-practice',
-  order: 21,
+  order: 22,
   title: '工具与上手',
   subtitle: '知道该装什么，然后装一次',
   summary:

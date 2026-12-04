@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { BookPage } from '@/components/book/book-page';
 import { curriculum, getChapter } from '@/content/curriculum';
+import { APPENDIX_PAGES, getPageOfLesson, toRoman } from '@/lib/curriculum/pages';
 import { InlineMd } from '@/components/ui/inline-md';
 
 export const metadata: Metadata = {
@@ -19,7 +21,15 @@ export default function LabsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="mx-auto max-w-[96rem] px-4 pb-10 sm:px-6">
+      <BookPage
+        headerLeft="附录 C · 实验清单"
+        headerRight={`${labs.length} 个实验`}
+        pageNumber={APPENDIX_PAGES.labs}
+        pageLabel={toRoman(APPENDIX_PAGES.labs)}
+        footerLeft="附录 C · 实验清单"
+        footerRight="需要你自己的 API Key"
+      >
       <header className="max-w-3xl">
         <h1 className="text-2xl font-semibold tracking-tight">代码实验</h1>
         <p className="mt-3 leading-relaxed text-muted-foreground">
@@ -48,7 +58,9 @@ export default function LabsPage() {
                 )}
               </h2>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {chapterLabs.map((lab) => (
+                {chapterLabs.map((lab) => {
+                  const labPage = lab.lessonId ? getPageOfLesson(lab.lessonId) : undefined;
+                  return (
                   <li key={lab.id}>
                     <Link
                       href={`/labs/${lab.id}`}
@@ -58,13 +70,17 @@ export default function LabsPage() {
                       <span className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">
                         <InlineMd text={lab.goal} />
                       </span>
-                      <span className="mt-3 text-[11px] text-muted-foreground/70">
-                        约 {lab.estimatedMinutes} 分钟
-                        {lab.capabilities?.length ? ` · ${lab.capabilities.join(' / ')}` : ''}
+                      <span className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[11px] text-muted-foreground/70">
+                        <span>约 {lab.estimatedMinutes} 分钟</span>
+                        {lab.capabilities?.length ? <span>· {lab.capabilities.join(' / ')}</span> : null}
+                        {labPage !== undefined && (
+                          <span className="ml-auto font-mono tabular-nums">p.{labPage}</span>
+                        )}
                       </span>
                     </Link>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           );
@@ -75,6 +91,7 @@ export default function LabsPage() {
         实验需要联网并消耗你自己的 token 额度。每个实验页都列出了「你应该观察到什么」
         与常见问题的排查方向 —— 跑之前先看一眼，否则容易跑完却不知道学到了什么。
       </p>
+      </BookPage>
     </main>
   );
 }

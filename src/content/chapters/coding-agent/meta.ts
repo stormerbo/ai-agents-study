@@ -3,7 +3,7 @@ import type { Chapter } from '@/content/curriculum/schema';
 export const chapter = {
   id: 'coding-agent',
   stageId: 'stage-5-practice',
-  order: 23,
+  order: 24,
   title: 'Coding Agent',
   subtitle: '用代码检查形成反馈，但检查信号不等于正确性',
   summary:

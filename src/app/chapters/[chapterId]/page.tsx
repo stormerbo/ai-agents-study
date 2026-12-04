@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/progress/progress-bar';
 import { ResourceSidebar } from '@/components/resource/resource-sidebar';
 import { InlineMd, plainText } from '@/components/ui/inline-md';
 import { getChapterBodyLabel } from '@/lib/curriculum/presentation';
+import { getChapterPageRange } from '@/lib/curriculum/pages';
 import {
   getChapter,
   getChapters,
@@ -50,7 +51,7 @@ function BackendMappingPanel({ chapter }: { chapter: Chapter }) {
   return (
     <section className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-baseline gap-2">
-        <h2 className="text-sm font-medium">后端视角对照</h2>
+        <h2 className="text-sm font-medium">工程视角对照</h2>
         <span className="text-[11px] text-muted-foreground">
           迁移成本：
           {backendMapping.cost === 'low' ? '低' : backendMapping.cost === 'medium' ? '中' : '高'}
@@ -160,6 +161,7 @@ export default async function ChapterPage(props: PageProps<'/chapters/[chapterId
   const prevChapter = chapterIndex > 0 ? getChapters()[chapterIndex - 1] : undefined;
   const nextChapter = getChapters()[chapterIndex + 1];
   const bodyLabel = getChapterBodyLabel(chapter.lessons);
+  const pageRange = getChapterPageRange(chapter.id);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
@@ -167,6 +169,10 @@ export default async function ChapterPage(props: PageProps<'/chapters/[chapterId
         <div className="lg:col-start-1 lg:row-start-1">
           {/* 面包屑 */}
           <nav className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Link href="/toc" className="hover:text-foreground">
+              目录
+            </Link>
+            <span aria-hidden>/</span>
             <Link href="/chapters" className="hover:text-foreground">
               章节
             </Link>
@@ -205,7 +211,10 @@ export default async function ChapterPage(props: PageProps<'/chapters/[chapterId
             <MetaItem label="难度" value={DIFFICULTY_LABEL[chapter.difficulty]} />
             <MetaItem label="预计用时" value={formatMinutes(chapter.estimatedMinutes)} />
             <MetaItem label="小节" value={`${chapter.lessons.length} 节`} />
-            <MetaItem label="正文状态" value={bodyLabel} />
+            <MetaItem
+              label="页码"
+              value={pageRange ? `p.${pageRange.first}–${pageRange.last}` : '—'}
+            />
           </dl>
 
           {bodyLabel === '仅有大纲' && (

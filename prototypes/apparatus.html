@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书籍骨架 · 书末附录</title><link rel="stylesheet" href="assets/book.css"></head><body>
+<div class="book">
+  <div class="bookhead"><div class="row">
+    <span class="title">书籍骨架原型</span>
+    <span class="sub">书末附录：资源索引 / 词汇表 / 实验清单 / 作业 —— 书的「查阅部分」</span>
+  </div></div>
+
+  <div class="note">
+    <strong>书的结构为什么需要附录：</strong>站点版把「资源库」做成独立页面（241 条），
+    读者读完正文要跳出去再跳回来。书的做法是<strong>把查阅型内容放在书末</strong> ——
+    正文页用边注给最小够用的引用，完整清单在附录，一次查完。
+    这也让「资源库」「实验」「作业」不再是三个孤立页面，而是书的三份附录。
+  </div>
+
+  <div class="bp">附录页：单栏；索引用多列网格（≥900px 三列，窄屏单列）</div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">附录 A · 资源索引</span><span class="h-right">149</span></div>
+      <div class="body">
+        <div style="min-width:0">
+          <div class="w"><span class="lbl">A · 附录说明</span><div class="in">
+            <div class="tiny">241 条资源，按「读它的理由」组织，不是链接堆砌。每条标注核实日期与核实方式。</div>
+            <div class="tiny" style="margin-top:4px">时效性：巡检只能验证页面还在，验证不了内容还对。</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">B · 分类索引（书末索引的惯例：按主题 + 页码）</span><div class="in">
+            <div class="idx">
+              <div class="it"><span class="ipg">p.5</span><strong>模型与 API 契约</strong><div class="tiny">官方文档 12 · 规范 3</div></div>
+              <div class="it"><span class="ipg">p.24</span><strong>工具调用与 MCP</strong><div class="tiny">官方文档 18 · 规范 9</div></div>
+              <div class="it"><span class="ipg">p.33</span><strong>检索与记忆</strong><div class="tiny">论文 6 · 官方文档 8</div></div>
+              <div class="it"><span class="ipg">p.83</span><strong>评估与可观测性</strong><div class="tiny">官方文档 14 · 论文 4</div></div>
+              <div class="it"><span class="ipg">p.95</span><strong>沙箱 / 安全 / 权限</strong><div class="tiny">OWASP 9 · 官方文档 11</div></div>
+              <div class="it"><span class="ipg">p.106</span><strong>成本 / 延迟 / 容量</strong><div class="tiny">官方文档 10 · 定价页 4</div></div>
+              <div class="it"><span class="ipg">p.122</span><strong>上线工程</strong><div class="tiny">官方文档 12 · 规范 5</div></div>
+              <div class="it"><span class="ipg">p.131</span><strong>源码研读</strong><div class="tiny">开源仓库 15</div></div>
+            </div>
+            <div class="tiny" style="margin-top:8px">规则：索引项给「主题 + 相关正文起始页」，这是书末索引的核心价值 —— 从查阅回到阅读</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">C · 必读清单（节选，按优先级分组）</span><div class="in">
+            <div style="display:flex;flex-direction:column">
+              <div style="display:flex;gap:8px;padding:7px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span style="flex:1;font-size:12px"><strong>Anthropic：Building effective agents</strong></span>
+                <span class="tiny mono">官方文档</span><span class="tiny mono">英文</span><span class="tiny mono">核实 2026-09-24</span></div>
+              <div style="display:flex;gap:8px;padding:7px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span style="flex:1;font-size:12px"><strong>OWASP Logging Cheat Sheet</strong></span>
+                <span class="tiny mono">官方文档</span><span class="tiny mono">英文</span><span class="tiny mono">核实 2026-10-12</span></div>
+              <div style="display:flex;gap:8px;padding:7px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span style="flex:1;font-size:12px"><strong>某已归档仓库</strong> <span class="tiny">（状态标签显式标出）</span></span>
+                <span class="tiny mono">开源仓库</span><span class="tiny mono">已归档</span><span class="tiny mono">核实 2026-09-24</span></div>
+            </div>
+            <div class="tiny" style="margin-top:6px">规则：why 给正文级权重（2–3 行）；已归档/已废弃必须显式标出</div>
+          </div></div>
+        </div>
+      </div>
+      <div class="foot"><span class="f-left">附录 A · 资源索引</span><span class="pageno">149</span></div>
+    </div>
+  </div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">附录 B · 词汇表</span><span class="h-right">153</span></div>
+      <div class="body">
+        <div style="min-width:0">
+          <div class="w"><span class="lbl">D · 词汇表（术语中英对照 + 首现页码）</span><div class="in">
+            <div class="tiny">现状：glossary.ts 已存在但全站 0 处使用、也没有页面。书的词汇表是标准配置，且带页码。</div>
+            <div class="tbl" style="margin-top:10px"><table>
+              <thead><tr><th>英文</th><th>中文</th><th>定义</th><th>首现</th></tr></thead>
+              <tbody>
+                <tr><td>token</td><td>词元</td><td>词表切分后的片段，计费与容量单位</td><td class="mono">p.5</td></tr>
+                <tr><td>stop_reason</td><td>停止原因</td><td>模型为何结束本次生成</td><td class="mono">p.7</td></tr>
+                <tr><td>tool_use</td><td>工具调用块</td><td>模型提出的动作，由宿主执行</td><td class="mono">p.24</td></tr>
+                <tr><td>fencing token</td><td>围栏令牌</td><td>阻止过期 worker 迟到写入</td><td class="mono">p.63</td></tr>
+                <tr><td>RAG</td><td>检索增强生成</td><td>先检索外部片段再拼进上下文</td><td class="mono">p.33</td></tr>
+              </tbody>
+            </table></div>
+            <div class="tiny" style="margin-top:8px">规则：每个词条给「首现页码」，读者可回到首次定义处；不推荐译法也要标出</div>
+          </div></div>
+        </div>
+      </div>
+      <div class="foot"><span class="f-left">附录 B · 词汇表</span><span class="pageno">153</span></div>
+    </div>
+  </div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">附录 C · 实验与作业</span><span class="h-right">156</span></div>
+      <div class="body">
+        <div style="min-width:0">
+          <div class="w"><span class="lbl">E · 实验清单（9 个）</span><div class="in">
+            <div style="display:flex;flex-direction:column">
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:44px">p.7</span>
+                <span style="flex:1;font-size:12px">观察原始流式事件</span>
+                <span class="tiny mono">15 分</span><span class="tiny mono">流式</span></div>
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:44px">p.28</span>
+                <span style="flex:1;font-size:12px">工具 schema 与选择</span>
+                <span class="tiny mono">20 分</span><span class="tiny mono">工具</span></div>
+              <div style="display:flex;gap:8px;padding:6px 0;border-top:1px dashed #c9c9c9;align-items:baseline">
+                <span class="tiny mono" style="width:44px">p.49</span>
+                <span style="flex:1;font-size:12px">视觉抽取</span>
+                <span class="tiny mono">20 分</span><span class="tiny mono">图像</span></div>
+            </div>
+            <div class="tiny" style="margin-top:6px">Key 说明前置：只存浏览器 · 服务端不存储不记日志 · 建议用限额专用 Key</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">F · 阶段作业（5 个，每个阶段一个）</span><div class="in">
+            <div class="tbl"><table>
+              <thead><tr><th>阶段</th><th>作业</th><th>时长</th><th>rubric</th><th>硬门槛</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>可靠的结构化抽取器</td><td class="mono">6–10 h</td><td class="mono">5 项</td><td class="mono">—</td></tr>
+                <tr><td>2</td><td>有依据的售后支持</td><td class="mono">8–14 h</td><td class="mono">4 项</td><td class="mono">—</td></tr>
+                <tr><td>3</td><td>受控的 agent</td><td class="mono">12–20 h</td><td class="mono">5 项</td><td class="mono">—</td></tr>
+                <tr><td>4</td><td>可恢复的持久化支持</td><td class="mono">16–28 h</td><td class="mono">5 项</td><td class="mono">5 条</td></tr>
+                <tr><td>5</td><td>agent 交付</td><td class="mono">24–40 h</td><td class="mono">5 项</td><td class="mono">4 条</td></tr>
+              </tbody>
+            </table></div>
+            <div class="tiny" style="margin-top:8px">规则：硬门槛不能被其他 rubric 分数抵消 —— 附录里要显式列出</div>
+          </div></div>
+        </div>
+      </div>
+      <div class="foot"><span class="f-left">附录 C · 实验与作业</span><span class="pageno">156</span></div>
+    </div>
+  </div>
+</div>
+<nav class="pbar">
+  <span class="t">BOOK WIREFRAME</span>
+  <a href="index.html">索引</a>
+  <a href="cover.html">封面</a>
+  <a href="toc.html">目录</a>
+  <a href="part.html">阶段扉页</a>
+  <a href="chapter.html">章首页</a>
+  <a href="lesson.html">正文页</a>
+  <a href="apparatus.html">书末附录</a>
+</nav>
+</body></html>

@@ -1,6 +1,6 @@
 # 课程逐节准确性审计台账
 
-> 本表覆盖 144 个 lesson ID。截至 2026-10-23，144 条均至少有一条具体逐节审计依据（100%）：37 条 corrected、0 条 reviewed-ok、107 条状态仍为 in-review；逐节状态已与主 tracker 同步。W6 全节复核另按计划记录：144/144（100%，截至 2026-10-22）已完成。`corrected` 表示本轮有明确内容修正，不代表历史实测或生产行为已验证。W6 全节范围复核已收口；后续发现新事实时应新增 dated evidence，而非把该轮范围完成解释成所有历史/生产结论已验证。范围和限制见 [逐节台账](CURRICULUM-REVIEW-TRACKER.md)。
+> 本表覆盖 148 个 lesson ID（2026-12-04 新增 4 节，状态 not-reviewed）。截至 2026-10-23，原 144 条均至少有一条具体逐节审计依据（100%）：37 条 corrected、0 条 reviewed-ok、107 条状态仍为 in-review；新增 4 条尚未审计。逐节状态已与主 tracker 同步。W6 全节复核另按计划记录：144/144（100%，截至 2026-10-22）已完成；新增 4 节不在该轮范围内。`corrected` 表示本轮有明确内容修正，不代表历史实测或生产行为已验证。W6 全节范围复核已收口；后续发现新事实时应新增 dated evidence，而非把该轮范围完成解释成所有历史/生产结论已验证。范围和限制见 [逐节台账](CURRICULUM-REVIEW-TRACKER.md)。
 
 状态只允许：`not-reviewed`、`in-review`、`reviewed-ok`、`corrected`、`blocked`。`reviewed-ok` 必须注明检查的来源/代码/数字范围。
 
@@ -151,3 +151,7 @@
 
 | `retrieval/index-lifecycle` | in-review | W6 2026-10-21：稳定文档身份、来源修订、内容 hash、tombstone、generation 与活动指针的边界已复核；SQLite 示例 6 个 unittest + 19 项 verifier 通过，providerCalls=0。未验证生产跨服务检索一致性。 |
 | `retrieval/permission-filtering` | in-review | ERR-148：principal/ACL 在正文水合前授权；跨租户、同租户未授权、撤权、请求体 tenant 伪造与候选超限路径均有本地负向覆盖，W6 verifier 20/20、providerCalls=0。生产认证与 PostgreSQL RLS 未验证。 |
+| `production-engineering/capacity-and-limits` | not-reviewed | 2026-12-04 新增章节；正文已写，四段 Python fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0）。三笔账（并发槽位 / token 预算 / 下游配额）分别记账与超限终态形状已验证。尚未做逐节来源核对与生产容量验证；上游限流响应头字段、真实配额数值与 `Retry-After` 行为均未在目标端点验证。状态 not-reviewed，等待 W6 全节复核。 |
+| `production-engineering/data-and-privacy` | not-reviewed | 2026-12-04 新增章节；正文已写，脱敏与删除遍历的 Python fixture 已在本地实跑且两个断言通过（日志无原文、原文仅在受控存储）。尚未做逐节来源核对；provider 数据保留条款仅断言「因产品与账户而异、必须按实际使用的产品核对」，未引用任何具体天数。生产存储、脱敏规则覆盖与删除穿透（尤其备份）未验证。状态 not-reviewed。 |
+| `production-engineering/long-tasks` | not-reviewed | 2026-12-04 新增章节；正文已写，状态机/取消/续读的 Python fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0）。尚未做逐节来源核对；取消是否可中止上游请求、中断后是否计费、真实 SSE 重连与 `Last-Event-ID` 续读均未在目标端点验证。状态 not-reviewed。 |
+| `production-engineering/upstream-change` | not-reviewed | 2026-12-04 新增章节；正文已写，漂移检测与归因的 Python fixture 已在本地实跑且输出与正文逐字一致（providerCalls=0，6 道题仅演示机制）。尚未做逐节来源核对；模型 ID 固定语义、弃用时间线与迁移路径均需按 provider 当前文档核对，未做任何真实迁移。状态 not-reviewed。 |

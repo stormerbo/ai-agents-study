@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书籍骨架 · 正文页</title><link rel="stylesheet" href="assets/book.css"></head><body>
+<div class="book">
+  <div class="bookhead"><div class="row">
+    <span class="title">书籍骨架原型</span>
+    <span class="sub">正文页：全书 148 页中的一页 —— 天头 / 版心 / 边注 / 地脚页码</span>
+  </div></div>
+
+  <div class="bp">
+    ≥900px：书脊 56px + 书页；书页内「版心 68ch + 边注 200px」<br>
+    &lt;900px：书脊转页顶横条；边注落到正文之后；<strong>天头保留</strong>（位置感不能丢）
+  </div>
+
+  <div class="spread">
+    <div class="spine">
+      <span class="tiny mono">21</span>
+      <span class="v">上线之后的工程问题</span>
+      <span class="tiny mono">p.122</span>
+    </div>
+
+    <div class="page">
+      <div class="head">
+        <span class="h-left">阶段 4 · 生产化 › 第 21 章 上线之后的工程问题</span>
+        <span class="h-right">第 1 节 / 共 4 节</span>
+      </div>
+
+      <div class="body with-margin">
+        <div class="type">
+          <div class="w"><span class="lbl">A · 节标题区（页首）</span><div class="in">
+            <div class="tiny mono">进阶 · 约 25 分钟</div>
+            <h1 style="margin-top:4px">长任务、超时链与续读</h1>
+            <div class="lead" style="margin-top:6px">把「跑很久」当成默认前提：超时链怎么分层、取消到底取消了哪些东西、断连后客户端怎么接回来。</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">B · 正文（版心 68ch，行高 1.85）</span><div class="in">
+            <div class="tiny">块顺序固定：机制说明 → 图 → 产物 → 判据 → 步骤 → 失败形态 → 可运行代码 → 常见坑</div>
+            <div class="ph w-90"></div><div class="ph w-70"></div><div class="ph w-90"></div>
+
+            <div class="w" style="margin-top:10px"><span class="lbl">B1 · 图（Mermaid，固定高度占位）</span><div class="in">
+              <div class="ph h-tall"></div>
+              <div class="tiny" style="text-align:center">图 21-1　超时链四层：客户端 → 网关 → 应用 → 上游</div>
+              <div class="tiny" style="text-align:center;margin-top:2px">规则：图序编号「图 章-序」，可被正文交叉引用</div>
+            </div></div>
+
+            <div class="w" style="margin-top:10px"><span class="lbl">B2 · 表格（书里用「表 21-1」编号）</span><div class="in">
+              <div class="tiny" style="margin-bottom:4px">表 21-1　超时链四层与归属</div>
+              <div class="tbl"><table>
+                <thead><tr><th>层</th><th>谁的超时</th><th>超时后发生什么</th></tr></thead>
+                <tbody>
+                  <tr><td>客户端等待</td><td>浏览器 / 调用方</td><td>界面报错，服务端可能还在跑</td></tr>
+                  <tr><td>网关</td><td>基础设施</td><td>502/504，请求被切断</td></tr>
+                  <tr><td>应用请求</td><td>你的 handler</td><td>抛异常，可能中断任务</td></tr>
+                  <tr><td>上游调用</td><td>模型 / 工具</td><td>单次失败，可重试或降级</td></tr>
+                </tbody></table></div>
+            </div></div>
+
+            <div class="w" style="margin-top:10px"><span class="lbl">B3 · 产物示例（标注「构造数据，未实跑」）</span><div class="in">
+              <pre>{ "task_id": "t_7f21a9", "cancel_accepted": true,
+  "status": "cancelling", "committed_steps": [ ... ] }</pre>
+            </div></div>
+
+            <div class="w" style="margin-top:10px"><span class="lbl">B4 · 可运行代码 + 实跑输出</span><div class="in">
+              <div class="tiny">代码块必须标语言；下方紧跟真实输出与「实跑状态」</div>
+              <div class="ph h-tall"></div><div class="ph w-70"></div>
+              <div class="tiny" style="margin-top:6px">实跑状态：已在本地运行（Python 3），输出与上方一致，未调用 provider。</div>
+            </div></div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">C · 自检清单（原生 details，零 JS）</span><div class="in">
+            <div class="tiny">问题一行 → 展开看答案；答案旁必须带依据徽章</div>
+            <details class="box"><summary>1. 一个 agent 请求里有哪几层超时？各自归谁管？</summary>
+              <div class="body">
+                <div class="ph w-90"></div><div class="ph w-70"></div>
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                  <span class="tiny" style="border:1px solid #1f1f1f;padding:1px 5px">依据：经验判断</span>
+                  <span class="tiny" style="border:1px dashed #9a9a9a;padding:1px 5px">回看 p.122</span>
+                </div>
+              </div>
+            </details>
+            <details class="box"><summary>2. EventSource 重连时服务端如何知道已收到哪些事件？</summary>
+              <div class="body">
+                <div class="ph w-90"></div>
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                  <span class="tiny" style="border:1px solid #1f1f1f;padding:1px 5px">依据：有文档依据</span>
+                  <span class="tiny" style="border:1px dashed #9a9a9a;padding:1px 5px">来源：WHATWG SSE</span>
+                </div>
+              </div>
+            </details>
+            <div class="tiny" style="margin-top:4px">规则：回看目标用页码表达（书的引用方式）</div>
+          </div></div>
+
+          <div class="w" style="margin-top:12px"><span class="lbl">D · 学完标记 + 翻页（跨章连续）</span><div class="in">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+              <span class="tiny" style="border:1px solid #1f1f1f;padding:4px 10px">标记为已读</span>
+              <span class="tiny">进度只存在本机浏览器</span>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <div class="w" style="flex:1 1 200px"><span class="lbl">上一页</span><div class="in">
+                <div class="tiny mono">p.121</div><div style="font-size:12px">第 20 章 · 恢复演练</div>
+              </div></div>
+              <div class="w" style="flex:1 1 200px"><span class="lbl">下一页</span><div class="in">
+                <div class="tiny mono">p.123</div><div style="font-size:12px">容量、并发与限流</div>
+              </div></div>
+            </div>
+            <div class="tiny" style="margin-top:6px">规则：翻页是「上一页 / 下一页」，页码连续 —— 不按章分组</div>
+          </div></div>
+        </div>
+
+        <aside class="margin">
+          <div class="mtitle">边注栏（sticky）</div>
+
+          <div class="w"><span class="lbl">E · 本节延伸阅读</span><div class="in">
+            <div class="mitem"><strong>WHATWG SSE 规范</strong>
+              <div class="tiny">why：Last-Event-ID 的续读语义只有规范写清了</div>
+              <div class="tiny mono">规范 · 英文 · 必读</div></div>
+            <div class="mitem"><strong>Claude 流式响应</strong>
+              <div class="tiny">why：确认事件顺序与 usage 出现位置</div>
+              <div class="tiny mono">官方文档 · 中文全文</div></div>
+            <div class="mitem"><strong>Anthropic API 错误</strong>
+              <div class="tiny">why：区分可重试与不可重试</div>
+              <div class="tiny mono">官方文档</div></div>
+          </div></div>
+
+          <div class="w" style="margin-top:10px"><span class="lbl">F · 本节实验</span><div class="in">
+            <div class="ph w-70"></div>
+            <div class="tiny" style="margin-top:4px">有则显示；需要自己的 Key</div>
+          </div></div>
+
+          <div class="w" style="margin-top:10px"><span class="lbl">G · 术语首现（本节新词）</span><div class="in">
+            <div class="mitem"><strong>stop_reason</strong><div class="tiny">模型为何停止生成</div></div>
+            <div class="mitem"><strong>fencing token</strong><div class="tiny">阻止过期 worker 迟到写入</div></div>
+            <div class="tiny" style="margin-top:6px">规则：边注只放「查阅型」内容，不放长说明</div>
+          </div></div>
+        </aside>
+      </div>
+
+      <div class="foot">
+        <span class="f-left">第 21 章 · 上线之后的工程问题</span>
+        <span class="f-right">全书 148 页 · 已读 50</span>
+        <span class="pageno">122</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>这一页与站点版的三个关键差异：</strong><br>
+    1. <strong>页码是全局坐标</strong> —— 「见 p.122」在任何位置都成立，回看目标、自检引用、跨章引用统一用页码。<br>
+    2. <strong>边注栏取代「右侧延伸阅读 + 术语表」两处散落</strong> —— 书的边注是同一处查阅区，不与正文争夺注意力。<br>
+    3. <strong>天头地脚承担位置感</strong> —— 滚动到任何位置，「第几章 / 第几节 / 第几页」都在视野内。
+  </div>
+</div>
+<nav class="pbar">
+  <span class="t">BOOK WIREFRAME</span>
+  <a href="index.html">索引</a>
+  <a href="cover.html">封面</a>
+  <a href="toc.html">目录</a>
+  <a href="part.html">阶段扉页</a>
+  <a href="chapter.html">章首页</a>
+  <a href="lesson.html">正文页</a>
+  <a href="apparatus.html">书末附录</a>
+</nav>
+</body></html>

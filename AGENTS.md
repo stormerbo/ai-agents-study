@@ -195,7 +195,18 @@ sleep 3   # 等 next-themes 水合 + mermaid 重新渲染
 
 ## 8. 待办清单
 
-**课程正文基线：** 全书 26 章 / 144 节已达到篇幅与深度门禁。W6 唯一全节复核截至 2026-10-22 为 144/144（100%）；具体逐节审计台账覆盖 144/144（100%），当前为 37 节 `corrected`、0 节 `reviewed-ok`、107 节 `in-review`（按台账逐行计数）。W6 覆盖数与逐节有依据台账是两种不同口径。`reviewed-ok` 也不表示历史付费实验全部重跑；篇幅与深度门禁通过不等于事实已全部验证或可公开发布。详见 [准确性审计](docs/CURRICULUM-ACCURACY-AUDIT-2026-10-20.md) 与 [逐节台账](docs/CURRICULUM-REVIEW-TRACKER.md)。
+**书籍骨架（2026-12-04）：** 全站改为「一本书」的骨架 —— 封面（`/`）+ 凡例 → 目录（`/toc`）→ 阶段扉页 → 章首页 → 正文页（天头 / 版心 68ch / 边注 / 地脚页码）→ 书末附录。
+附录共 7 页，用**罗马数字**（第二套页序，不参与正文 148 页）：附录 A 资源索引 `/resources`（i）与详情 `/resources/[id]`（ii）、附录 B 词汇表 `/glossary`（iii）、
+附录 C 实验 `/labs`（iv）与详情 `/labs/[id]`（v）、附录 D 关于 `/about`（vi）、附录 E 依赖图 `/map`（vii）。
+附录序号集中在 `APPENDIX_PAGES`（`src/lib/curriculum/pages.ts`），**不要在页面里写死数字** —— 曾出现过 `pageNumber={0}`（地脚显示「0」）与各页各自写死导致的漏改，
+`tests/pages.test.ts` 现在会拦住这两类问题。
+页码是**全局坐标**：第 N 页 = 全局节序号（全书 148 页），由 `src/lib/curriculum/pages.ts` 计算，正文里不写死数字；
+翻页按页码连续跨章。术语首现页码由 `src/lib/curriculum/terms.ts` 按正文真实写法匹配得出，找不到时如实标「正文未出现」，不猜。
+页码与术语契约由 `tests/pages.test.ts`（15 项）守卫 —— 页码错位是静默失效（页面照常渲染，只是「第 N 页」指错地方）。
+
+**课程正文基线（2026-12-04 更新）：** 全书 **27 章 / 148 节**已达到篇幅与深度门禁（`node scripts/content-stats.mjs` 148/148）。新增第 21 章「上线之后的工程问题」4 节，原 21–25 章顺延为 22–26 章；新增 4 节在逐节台账中为 `not-reviewed`，尚未纳入 W6 口径。定位由「后端工程师」扩展为「有工程经验的研发」，视觉与排版的唯一真源是根目录 `DESIGN.md`。
+
+**原 W6 基线：** 全书 26 章 / 144 节已达到篇幅与深度门禁。W6 唯一全节复核截至 2026-10-22 为 144/144（100%）；具体逐节审计台账覆盖 144/144（100%），当前为 37 节 `corrected`、0 节 `reviewed-ok`、107 节 `in-review`（按台账逐行计数）。W6 覆盖数与逐节有依据台账是两种不同口径。`reviewed-ok` 也不表示历史付费实验全部重跑；篇幅与深度门禁通过不等于事实已全部验证或可公开发布。详见 [准确性审计](docs/CURRICULUM-ACCURACY-AUDIT-2026-10-20.md) 与 [逐节台账](docs/CURRICULUM-REVIEW-TRACKER.md)。
 
 > 2026-10-10 按 [docs/GAP-ANALYSIS.md](docs/GAP-ANALYSIS.md) 补齐五项缺口：评估章 5→11 节、新增 Coding Agent 章（5 节）、
 > 上下文工程补机制层 3 节（Chat Template / KV Cache / Agent Skills）、多 Agent 补协作层失败模式、新增持续进化章（2 节）。

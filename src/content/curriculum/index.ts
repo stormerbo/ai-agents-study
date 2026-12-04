@@ -162,7 +162,7 @@ export function getStats(): CurriculumStats {
  * 前置依赖的建议，而非硬性封锁。
  *
  * 采用**软解锁**：返回"建议先读哪些章"，但从不阻止访问。
- * 目标读者是有经验的后端工程师 —— 硬锁会让人无法直接跳到真正需要的章节，
+ * 目标读者是有经验的研发 —— 硬锁会让人无法直接跳到真正需要的章节，
  * 那是居高临下的设计。UI 上表现为一条提示，而不是一道墙。
  */
 export function getPrerequisiteAdvice(chapterId: ChapterId): ChapterId[] {

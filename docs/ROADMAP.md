@@ -11,7 +11,7 @@
 
 ## 7. 后续设计
 
-### 7.1 章节大纲（26 章 / 6 阶段）
+### 7.1 章节大纲（27 章 / 6 阶段）
 
 ```
 阶段 0 起点（1 章）    ✅ 章 0 已完成正文
@@ -22,7 +22,9 @@
 阶段 5 实战（5 章）    ✅ 章 21-25 全部完成正文（工具上手、源码研读、Coding Agent、持续进化与 Capstone）
 ```
 
-> ⚠️ 注意：`stages.ts` 里 `chapterIds` 已被**移除**（改为从 `Chapter.stageId` 派生），所以「有哪些章」取决于 `content/chapters/index.ts` 注册的条目及各章 `meta.ts` 的 `order`。当前注册 26 章，顺序为：0 what-is-an-agent / 1 llm-api-basics / 2 prompt-engineering / 3 context-engineering / 4 tool-calling / 5 structured-output / 6 retrieval / 7 memory / 8 multimodal / 9 computer-use / 10 agent-paradigms / 11 agent-loop / 12 multi-agent / 13 agent-frameworks / 14 mcp / 15 evaluation / 16 sandboxing / 17 agent-security / 18 cost-and-latency / 19 human-in-the-loop / 20 agent-deployment / 21 tooling / 22 reading-source / 23 coding-agent / 24 continuous-evolution / 25 capstone。
+> ⚠️ 注意：`stages.ts` 里 `chapterIds` 已被**移除**（改为从 `Chapter.stageId` 派生），所以「有哪些章」取决于 `content/chapters/index.ts` 注册的条目及各章 `meta.ts` 的 `order`。当前注册 27 章，顺序为：0 what-is-an-agent / 1 llm-api-basics / 2 prompt-engineering / 3 context-engineering / 4 tool-calling / 5 structured-output / 6 retrieval / 7 memory / 8 multimodal / 9 computer-use / 10 agent-paradigms / 11 agent-loop / 12 multi-agent / 13 agent-frameworks / 14 mcp / 15 evaluation / 16 sandboxing / 17 agent-security / 18 cost-and-latency / 19 human-in-the-loop / 20 agent-deployment / **21 production-engineering（2026-12-04 新增）** / 22 tooling / 23 reading-source / 24 coding-agent / 25 continuous-evolution / 26 capstone。
+
+> 2026-12-04 变更：新增第 21 章「上线之后的工程问题」（4 节：长任务/超时链/续读、容量并发限流、数据留存脱敏删除、上游变更），原 21–25 章顺延为 22–26 章。定位从「后端工程师」扩展为「有工程经验的研发」，设计真源见根目录 `DESIGN.md`。
 
 ### 7.2 产品功能状态
 

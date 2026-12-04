@@ -94,7 +94,7 @@ export function ResourceCardCompact({ resource }: { resource: Resource }) {
 /**
  * 右侧的延伸阅读栏。**默认折叠**，展开才显示内容。
  *
- * 用原生 `<details>` 而不是 useState —— 和第 21 章第 5 节那份审批界面同一个判断：
+ * 用原生 `<details>` 而不是 useState —— 和第 22 章第 5 节那份审批界面同一个判断：
  * 折叠状态不需要进 React，交给浏览器就少一份状态、少一次水合、也少一类 hydration 不一致。
  * 而且它天然支持键盘（Enter/Space 展开，Tab 聚焦），不用自己补 aria。
  */

@@ -23,6 +23,7 @@ import { chapter as agentSecurity } from './agent-security/meta';
 import { chapter as costAndLatency } from './cost-and-latency/meta';
 import { chapter as humanInTheLoop } from './human-in-the-loop/meta';
 import { chapter as agentDeployment } from './agent-deployment/meta';
+import { chapter as productionEngineering } from './production-engineering/meta';
 import { chapter as readingSource } from './reading-source/meta';
 import { chapter as tooling } from './tooling/meta';
 import { chapter as capstone } from './capstone/meta';
@@ -63,6 +64,7 @@ export const chapters: Chapter[] = [
   costAndLatency,
   humanInTheLoop,
   agentDeployment,
+  productionEngineering,
   tooling,
   readingSource,
   capstone,

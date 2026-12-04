@@ -241,7 +241,7 @@ def check_policy(name):
 
 BUDGET = {"max_turns": 6, "max_tokens": 20000, "breaker_after": 3}
 # 注意：这里的 max_tokens 指的是**整个任务的累计 token 预算**（每一步累加），
-# 不是单次请求的输出上限 —— 它和第 24 章那个 max_tokens 同名不同义。
+# 不是单次请求的输出上限 —— 它和第 25 章那个 max_tokens 同名不同义。
 STATE = {"tokens": 0, "turn": 0, "fails": 0, "spent": []}
 
 

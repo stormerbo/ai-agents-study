@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书籍骨架 · 封面</title><link rel="stylesheet" href="assets/book.css"></head><body>
+<div class="book">
+
+  <div class="bookhead"><div class="row">
+    <span class="title">书籍骨架原型</span>
+    <span class="sub">把「网站」改成「一本书」：封面 → 目录 → 扉页 → 正文页 → 书末附录</span>
+  </div></div>
+
+  <div class="note">
+    <strong>书的隐喻解决什么：</strong>这份内容本来就是线性阅读的（148 页、27 章、6 个阶段）。
+    站点骨架把它当「一堆可跳转的页面」，书的骨架把它当「一条有页码的连续阅读路径」。
+    关键差异：<strong>页码是全局坐标</strong>（第 122 页 = 上线之后的工程问题第 1 节），
+    所以任何地方都能引用「见第 122 页」，且能算出「你在全书的哪里」。
+  </div>
+
+  <div class="bp">
+    封面：单页居中，无导航无搜索 —— 书的入口不提供跳转，只提供「开始读」<br>
+    窄屏：同样单页；封面不参与响应式（它本来就是一页）
+  </div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">（封面无天头）</span></div>
+      <div class="body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center;padding:64px 24px">
+        <div class="w" style="width:100%;max-width:520px"><span class="lbl">A · 丛书名 / 眉题</span><div class="in">
+          <div class="tiny">AI Agent 工程手册</div>
+        </div></div>
+
+        <div class="w solid" style="width:100%;max-width:520px"><span class="lbl">B · 书名（唯一视觉重心）</span><div class="in">
+          <h1 style="font-size:30px;line-height:1.25;font-weight:600">把 AI Agent 当成一种新的工程依赖来学</h1>
+          <div class="tiny" style="margin-top:8px">副题：按依赖顺序组织 · 每章对照已有工程经验 · 标出失效的直觉</div>
+        </div></div>
+
+        <div class="w" style="width:100%;max-width:520px"><span class="lbl">C · 读者定位（一句话）</span><div class="in">
+          <div class="tiny">写给已经写过生产代码的人 —— 后端、客户端、数据、平台都算</div>
+        </div></div>
+
+        <div class="w" style="width:100%;max-width:520px"><span class="lbl">D · 版次信息（书的元数据，不是营销文案）</span><div class="in">
+          <div class="tiny mono">27 章 · 148 页 · 6 个阶段 · 241 条精选资源 · 9 个代码实验 · 5 个实战作业</div>
+          <div class="tiny" style="margin-top:4px">数字来自注册表实时统计，不是写死的宣传数</div>
+        </div></div>
+
+        <div class="w" style="width:100%;max-width:520px"><span class="lbl">E · 入口（唯一主按钮）</span><div class="in">
+          <span class="tiny" style="border:1px solid #1f1f1f;padding:5px 14px">开始阅读（→ 目录）</span>
+          <div class="tiny" style="margin-top:6px">规则：只要一个入口；不写「向下滚动探索」这类填充文案</div>
+        </div></div>
+      </div>
+      <div class="foot"><span class="f-left">（封面无地脚）</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>与现版首页的差异：</strong>现版首页要同时承担「介绍 + 导航 + 统计 + 说服」四件事，首屏信息过载。
+    书的封面只做一件事：确认你拿对了书。因此封面<strong>不放</strong>阶段列表、不放三种读法、不放进度条 ——
+    那些属于目录页和正文页。
+  </div>
+
+  <div class="spread no-spine">
+    <div class="page">
+      <div class="head"><span class="h-left">紧随封面的一页：怎么读这本书</span><span class="h-right">i</span></div>
+      <div class="body">
+        <div class="type">
+          <div class="w"><span class="lbl">F · 三种读法（从封面进目录前的过渡页）</span><div class="in">
+            <div class="tiny">为什么单独一页：书的惯例是「前言/凡例」在目录之前</div>
+            <div style="margin-top:10px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+              <div class="w"><span class="lbl">读过服务端 / 分布式</span><div class="in">
+                <div class="ph w-90"></div><div class="ph w-70"></div>
+                <div class="tiny" style="margin-top:6px">→ 阶段 1、阶段 4 是主场；阶段 2 可扫</div>
+              </div></div>
+              <div class="w"><span class="lbl">读过客户端 / 前端</span><div class="in">
+                <div class="ph w-90"></div><div class="ph w-70"></div>
+                <div class="tiny" style="margin-top:6px">→ 从工具调用与人机协作切入</div>
+              </div></div>
+              <div class="w"><span class="lbl">只想先跑通一个循环</span><div class="in">
+                <div class="ph w-90"></div><div class="ph w-70"></div>
+                <div class="tiny" style="margin-top:6px">→ 走第一轮动手路径（4 节）</div>
+              </div></div>
+            </div>
+          </div></div>
+
+          <div class="w" style="margin-top:14px"><span class="lbl">G · 凡例（阅读约定，一次说清）</span><div class="in">
+            <div class="rows" style="display:flex;flex-direction:column">
+              <div style="display:flex;gap:10px;padding:6px 0;border-top:1px dashed #c9c9c9">
+                <span class="tiny mono" style="width:76px">依据标注</span>
+                <span class="tiny">有文档依据（附可点来源）/ 经验判断 / 未能核实（说明为什么）</span>
+              </div>
+              <div style="display:flex;gap:10px;padding:6px 0;border-top:1px dashed #c9c9c9">
+                <span class="tiny mono" style="width:76px">实跑状态</span>
+                <span class="tiny">代码示例标注是否实际跑过；未跑的不写成实测</span>
+              </div>
+              <div style="display:flex;gap:10px;padding:6px 0;border-top:1px dashed #c9c9c9">
+                <span class="tiny mono" style="width:76px">数字</span>
+                <span class="tiny">会过期的（价格 / 基准分 / star 数）不写进正文，只教估算方法</span>
+              </div>
+              <div style="display:flex;gap:10px;padding:6px 0;border-top:1px dashed #c9c9c9">
+                <span class="tiny mono" style="width:76px">术语</span>
+                <span class="tiny">保留英文原词；首次出现给中文解释</span>
+              </div>
+              <div style="display:flex;gap:10px;padding:6px 0;border-top:1px dashed #c9c9c9">
+                <span class="tiny mono" style="width:76px">页码</span>
+                <span class="tiny">全书连续编号；引用「第 N 页」在任何位置都成立</span>
+              </div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+      <div class="foot"><span class="f-left">凡例</span><span class="pageno">i</span></div>
+    </div>
+  </div>
+</div>
+<nav class="pbar">
+  <span class="t">BOOK WIREFRAME</span>
+  <a href="index.html">索引</a>
+  <a href="cover.html">封面</a>
+  <a href="toc.html">目录</a>
+  <a href="part.html">阶段扉页</a>
+  <a href="chapter.html">章首页</a>
+  <a href="lesson.html">正文页</a>
+  <a href="apparatus.html">书末附录</a>
+</nav>
+</body></html>

@@ -100,21 +100,28 @@ describe('W6 全节复核清单', () => {
       text
         .split('\n')
         .flatMap((line) => {
-          const match = line.match(/^\| `([^`]+)` \| (corrected|reviewed-ok|in-review) \|/);
+          const match = line.match(
+            /^\| `([^`]+)` \| (corrected|reviewed-ok|in-review|not-reviewed) \|/,
+          );
           return match ? [[match[1], match[2]] as const] : [];
         });
     const currentStatuses = statuses(tracker);
     const reportStatuses = statuses(audit);
     const counts = Object.fromEntries(
-      ['corrected', 'reviewed-ok', 'in-review'].map((status) => [
+      ['corrected', 'reviewed-ok', 'in-review', 'not-reviewed'].map((status) => [
         status,
         currentStatuses.filter(([, value]) => value === status).length,
       ]),
     );
 
-    expect(currentStatuses).toHaveLength(144);
+    expect(currentStatuses).toHaveLength(148);
     expect(reportStatuses).toEqual(currentStatuses);
-    expect(counts).toEqual({ corrected: 37, 'reviewed-ok': 0, 'in-review': 107 });
+    expect(counts).toEqual({
+      corrected: 37,
+      'reviewed-ok': 0,
+      'in-review': 107,
+      'not-reviewed': 4,
+    });
     expect(tracker.split('\n')[2]).toContain('144/144');
     expect(audit.split('\n')[2]).toContain('144/144');
   });

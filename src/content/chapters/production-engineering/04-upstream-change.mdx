@@ -1,0 +1,253 @@
+---
+lesson: production-engineering/upstream-change
+title: 上游变更：模型与 API 会变
+status: drafting
+---
+
+第 20 章讲了版本化与灰度，但那是你自己的发布。这一节讲的是**你控制不了的那一半**：上游的模型会下线、API 会改版、行为会在不报错的情况下漂移。
+
+这一节的价值在于：这类变化几乎不会提前通知到你的监控里。等你发现的时候，通常已经是用户投诉或者账单异常。
+
+## 三类变化，应对方式完全不同
+
+| 类别 | 表现 | 怎么发现 | 应对 |
+|---|---|---|---|
+| 硬变更 | 模型下线、字段移除、参数不再支持 | 报错、监控告警 | 迁移 + 回退预案 |
+| 行为漂移 | 同样请求，质量或格式分布变化 | **不报错**，只能靠评测集 | 定期回归 + 归因 |
+| 契约变化 | 新能力、默认行为改变、计费口径调整 | 账单或文档核对 | 定期核对 usage 与文档 |
+
+**硬变更**最容易处理，因为它会 loudly fail。真正的问题是**行为漂移**：请求返回 200、JSON 合法、字段齐全，但任务成功率悄悄从 90% 掉到 70%。如果不做固定评测集，这类退化只能等用户发现。
+
+<Mermaid
+  chart={`
+flowchart TB
+    P["上游变化"] --> H{"报错了吗?"}
+    H -->|"是"| HC["硬变更"]
+    HC --> M1["监控告警捕获"]
+    M1 --> M2["按弃用公告迁移<br/>准备回退"]
+    H -->|"否"| B{"评测集<br/>有变化?"}
+    B -->|"是"| BD["行为漂移"]
+    BD --> M3["先归因：自己的改动?<br/>流量结构? 上游?"]
+    B -->|"否"| C["可能是契约变化"]
+    C --> M4["核对 usage 字段与<br/>当前文档"]
+    M3 --> M5["配对比较 + 记录模型版本"]
+    M4 --> M6["确认计费与默认行为"]
+`}
+/>
+
+## pin 住模型 ID 不等于免疫
+
+一个很常见的误解：把模型 ID 写死在配置里，就不会被上游变化影响。
+
+**不能。** pin 只保证「你请求的是哪个 ID」这件事可追踪。而 ID 是否指向固定权重、有没有别名语义、什么时候退役、退役后怎么迁移 —— 全部由 provider 的策略决定，且各 provider 不同。
+
+```json
+{
+  "release_id": "rel_2026_12_04_a",
+  "requested_model": "model-id-as-configured",
+  "response_model_metadata": "as-returned-by-endpoint-if-any",
+  "api_version": "as-configured",
+  "sdk_version": "as-locked",
+  "observed_at": "2026-12-04T10:31:02+08:00"
+}
+```
+
+（示例：构造数据，未实跑。`response_model_metadata` 是否可得、字段名是什么，取决于具体端点 —— 有的返回精确快照，有的只回显你请求的 ID。）
+
+**判据**：记录请求 ID **和**响应里可得的实际模型元数据。只记前者的话，当 provider 把某个 ID 指向新版本时，你的记录里看不出任何差别。
+
+**产物**：一份「上游依赖清单」，列出每个 provider/模型/端点、当前 ID、支持的固定方式、弃用公告在哪、迁移目标是谁、谁负责核对。
+
+## 弃用公告要有人负责
+
+Anthropic 与 OpenAI 都有专门的 deprecation 页面，列出退役模型、日期与建议的迁移路径。这类信息不会主动推到你的系统里，所以必须变成一个明确的责任项。
+
+**判据**：每个上游依赖都要有一个负责人和一个核对频率。「大家注意一下」不算 —— 没有具体的人和日期的提醒机制，等于没有。
+
+**失败形态**：模型退役当天才发现；迁移时同时改了 prompt 与模型，无法归因；没有回退方案，迁移出问题只能硬扛。
+
+## 行为漂移怎么发现
+
+单一手段都不够，需要两条线配合：
+
+**离线：固定评测集定期回归。** 同一批输入、同一评分器、记录模型 ID 与时间，看**分布**而不是单点。第 15 章的 `evaluation/regression` 讲过具体做法。
+
+**线上：几个能反映行为的指标。** 结构有效率、拒答率、工具选择分布、平均轮次 —— 这些是**诊断信号，不是质量结论**。
+
+关键提醒：指标变了，先归因再下结论。它可能来自你自己的改动（prompt、工具、流量结构），而不是上游。
+
+```text
+指标变化 → 归因清单
+  1. 这个时间窗内我们改过什么？（prompt / 工具 / 模型 / 限流 / 上游）
+  2. 流量结构变了吗？（新租户、新场景、异常请求）
+  3. 评测集在同一模型上有变化吗？
+  4. 只有某个端点变了吗？
+只有排除掉前两项，才能把矛头指向上游。
+```
+
+## 迁移不能一次改两个变量
+
+这是上游变更里最常被违反的一条规则，代价也最直接：**迁移模型时顺手改 prompt**。
+
+如果出问题，你会同时面对两个可能的原因：模型行为变了、prompt 变了。回退其中一个变量无法判断是否解决问题，只能整体回退并重做 —— 而重做往往意味着又一次线上变更。
+
+**判据**：迁移按「换模型 → 评测 → 再调 prompt → 再评测」分两步走。每一步都记录 `release_id`、模型 ID 与评测结果。慢一点，但可归因。
+
+**产物**：一份迁移记录，每步写明改了什么、评测集结果、是否继续。附上回退条件 —— 「出现什么现象就回退」必须提前写，而不是现场判断。
+
+**失败形态**：迁移与 prompt 改动一起上线，出问题后无法定位；没有回退条件，只能靠感觉决定要不要撤；迁移后没有跑同一套评测集，无法证明「没变差」。
+
+## 上游依赖清单
+
+把这一节的东西落成一张表，每个上游依赖一行。这张表是这一章最实用的产物 —— 它把「上游会变」从一句提醒变成一份可以定期核对的工作项。
+
+| 依赖 | 当前标识 | 固定方式 | 弃用公告 | 迁移目标 | 负责人 | 核对频率 |
+|---|---|---|---|---|---|---|
+| 主力模型 | 配置中的 model id | 目标接口支持的固定 ID | provider 弃用页 | 下一代模型 | 待填 | 每季度 |
+| API 版本 | 配置中的版本头 | 显式指定版本 | provider 版本说明 | 待定 | 待填 | 每季度 |
+| 工具 / MCP server | 版本与端点 | 锁版本 | 仓库 release | 待定 | 待填 | 每季度 |
+| SDK | lock 文件 | 锁版本 | release notes | 待定 | 待填 | 每季度 |
+
+（示例：构造数据，未实跑。`负责人` 与 `核对频率` 必须由团队填真实值 —— 留空的这张表等于没有，因为没有人会看它。）
+
+**判据**：这张表里每一行都必须有一个具体的人。写了「团队」或者留空的行，在真正需要迁移的那天不会有人行动。
+
+## 上游变更的应对顺序
+
+当真的发现上游变了（无论是公告还是线上症状），按这个顺序处理，避免在压力下做错决定：
+
+1. **确认范围**：是所有端点，还是某个端点？是所有任务，还是某类任务？先看指标分布，不要只看总数。
+2. **归因**：排除自己的改动与流量结构变化（用前面那份归因清单）。
+3. **固定现场**：把当前的请求参数、模型 ID、SDK 版本、评测结果存档。迁移后就再也拿不到「变更前」的现场了。
+4. **评估影响**：哪些任务受影响、影响多大、有没有安全或正确性后果。
+5. **选路径**：回退（如果可以）、迁移（分两步）、或暂时降级（切到备用模型/减少功能）。
+6. **执行并评测**：用同一套评测集验证，附上回退条件。
+
+**判据**：第 3 步最容易被跳过，而它决定了后面所有结论能不能被复核。**没有变更前现场的迁移，等于没有做过对照。**
+
+## 一个可运行的漂移检测
+
+下面这段代码演示怎么用固定评测集发现行为漂移，以及**为什么要先归因**。**它是离线 fixture**：两次「运行」用的是不同的假评分器，模拟上游行为变化。
+
+```python
+# drift.py —— 用固定评测集发现行为漂移（离线 fixture）
+"""演示：
+1. 漂移要用分布判断，不能用单点
+2. 先排除自己的改动，再指向上游
+3. 记录模型与版本，否则结论不可复核
+"""
+
+from dataclasses import dataclass, field
+
+CASES = [
+    ("c1", "订单 A-1001 的状态", "已发货"),
+    ("c2", "订单 A-1002 的状态", "待发货"),
+    ("c3", "订单 A-1003 的状态", "已取消"),
+    ("c4", "订单 A-1004 的状态", "已发货"),
+    ("c5", "订单 A-1005 的状态", "退款中"),
+    ("c6", "订单 A-1006 的状态", "待发货"),
+]
+
+
+@dataclass
+class Run:
+    label: str
+    model: str
+    prompt_version: str
+    passed: list = field(default_factory=list)
+    failed: list = field(default_factory=list)
+
+    @property
+    def rate(self) -> float:
+        total = len(self.passed) + len(self.failed)
+        return len(self.passed) / total if total else 0.0
+
+
+def fake_responder(case_id: str, expected: str, degrade: bool) -> str:
+    """假响应器。degrade=True 时模拟上游行为漂移：
+    不是整体变差，而是某一类答案（"待发货"）开始被答成别的值。"""
+    if degrade and expected == "待发货":
+        return "处理中"
+    return expected
+
+
+def evaluate(label: str, model: str, prompt_version: str, degrade: bool) -> Run:
+    run = Run(label=label, model=model, prompt_version=prompt_version)
+    for case_id, _question, expected in CASES:
+        got = fake_responder(case_id, expected, degrade)
+        (run.passed if got == expected else run.failed).append(
+            {"case": case_id, "expected": expected, "got": got}
+        )
+    return run
+
+
+def attribute(baseline: Run, current: Run) -> dict:
+    """归因：先看自己的改动，再看失败是否集中在某一类。"""
+    own_changes = {
+        "model_changed": baseline.model != current.model,
+        "prompt_changed": baseline.prompt_version != current.prompt_version,
+    }
+    by_expected: dict = {}
+    for f in current.failed:
+        by_expected[f["expected"]] = by_expected.get(f["expected"], 0) + 1
+    concentrated = max(by_expected.values()) if by_expected else 0
+    return {
+        **own_changes,
+        "failed_total": len(current.failed),
+        "largest_failure_group": concentrated,
+        "concentrated": concentrated >= 2,
+    }
+
+
+if __name__ == "__main__":
+    base = evaluate("baseline", "model-a", "p1", degrade=False)
+    drift = evaluate("after-upstream-change", "model-a", "p1", degrade=True)
+
+    print(f"{base.label}: rate={base.rate:.2f} failed={len(base.failed)}")
+    print(f"{drift.label}: rate={drift.rate:.2f} failed={len(drift.failed)}")
+
+    att = attribute(base, drift)
+    print("attribution:")
+    for k, v in att.items():
+        print(f"  {k}={v}")
+    print("failed cases:")
+    for f in drift.failed:
+        print(f"  case={f['case']} expected={f['expected']} got={f['got']}")
+```
+
+运行：
+
+```bash
+python3 drift.py
+```
+
+输出：
+
+```text
+baseline: rate=1.00 failed=0
+after-upstream-change: rate=0.67 failed=2
+attribution:
+  model_changed=False
+  prompt_changed=False
+  failed_total=2
+  largest_failure_group=2
+  concentrated=True
+failed cases:
+  case=c2 expected=待发货 got=处理中
+  case=c6 expected=待发货 got=处理中
+```
+
+**实跑状态：已在本地运行（Python 3），输出与上方一致，未调用 provider。** 这里刻意造了一个「模型 ID 与 prompt 都没变、但通过率从 1.00 掉到 0.67」的场景 —— 这正是行为漂移的形状：不报错、版本号不变、分布变差。
+
+注意 `attribution` 的输出：`model_changed` 与 `prompt_changed` 都是 `False`，所以排除掉自己的改动；失败又集中在同一类答案上（`concentrated: True`）。这两个信号合起来，才支持「指向上游」这个结论。如果只看通过率下降，你无法区分这三种可能。
+
+**这段代码的局限必须说清**：6 道题只能演示机制，不能估计真实漂移幅度；失败集中在某一类也只是提示，不是证据。要得出可行动结论，需要更大的样本、真实评分器，以及一次受控的版本对照。
+
+## 常见坑
+
+- **只在报错时才发现上游变化**：行为漂移与契约变化都不会报错。
+- **以为 pin 住 ID 就安全**：别名、退役、漂移都由 provider 决定。
+- **迁移时同时改模型与 prompt**：出问题无法归因，只能整体回退。
+- **没有回退预案**：迁移失败时只能硬扛。
+- **依赖清单没有负责人**：弃用公告没人看，退役当天才发现。
+- **把线上指标当质量结论**：指标变化先归因，可能是自己的改动或流量结构。

@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { plainText } from '@/components/ui/inline-md';
 import type { Chapter, Stage } from '@/content/curriculum/schema';
+import { getChapterPageRange } from '@/lib/curriculum/pages';
 import {
   HEADER_HEIGHT,
   NODE_HEIGHT,
@@ -86,6 +87,7 @@ export function KnowledgeMap({ chapters, stages }: { chapters: Chapter[]; stages
         {layout.nodes.map((node) => {
           const { chapter } = node;
           const hasBody = chapter.lessons.some((l) => l.hasBody);
+          const range = getChapterPageRange(chapter.id);
 
           return (
             <g key={chapter.id}>
@@ -111,12 +113,14 @@ export function KnowledgeMap({ chapters, stages }: { chapters: Chapter[]; stages
                     className="fill-accent"
                   />
                 )}
+                {/* 章号 + 页码范围。页码是全局坐标，让地图也能回到「第 N 页」 */}
                 <text
                   x={node.x + 14}
                   y={node.y + 24}
                   className="fill-muted-foreground font-mono text-[10px] tabular-nums"
                 >
                   {String(chapter.order).padStart(2, '0')}
+                  {range ? ` · p.${range.first}–${range.last}` : ''}
                   {!hasBody && ' · 待写'}
                 </text>
                 <text x={node.x + 14} y={node.y + 45} className="fill-foreground text-[13px]">
